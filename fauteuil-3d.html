@@ -1,1 +1,226 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>E.L.A.B. — Fauteuil 3D</title><script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script><style>*{box-sizing:border-box}body{margin:0;background:#111c21;color:#eef3f2;font:16px system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column}header{padding:24px 5%;display:flex;align-items:center;justify-content:space-between;gap:15px}header strong{font-size:24px;letter-spacing:.22em}a{color:inherit;font-size:13px}main{flex:1;display:grid;place-items:center;padding:0 4% 24px}section{width:min(100%,1100px);text-align:center}h1{font-weight:500;margin:0;font-size:clamp(24px,4vw,42px);letter-spacing:-.04em}p{color:#b8c9cd;font-size:14px}model-viewer{display:block;width:100%;height:clamp(340px,68dvh,780px);background:radial-gradient(ellipse,#5c6d72 0%,#27383e 50%,#111c21 78%);border-radius:24px;--poster-color:transparent}button{border:1px solid #ffffff40;background:#ffffff12;color:white;border-radius:99px;padding:10px 18px;font:inherit;cursor:pointer}#status{min-height:1.4em}footer{text-align:center;padding:0 15px 20px;color:#aebfc2;font-size:12px}</style></head><body><header><strong>E.L.A.B.</strong><a href="/">Site officiel</a></header><main><section><h1>Découvrez le fauteuil en 3D.</h1><p>Faites-le pivoter et zoomez pour observer chaque détail.</p><model-viewer id="chair" alt="Fauteuil E.L.A.B. avec coussin E.L.A.B. Therapy, poignées rembourrées et trois sangles d’assise" camera-controls auto-rotate auto-rotate-delay="2000" rotation-per-second="12deg" shadow-intensity="1" exposure="1.2" camera-orbit="20deg 78deg auto" touch-action="none"></model-viewer><p id="status" role="status">Chargement du modèle 3D…</p><button id="reset">Recentrer la vue</button></section></main><footer>Maquette de présentation E.L.A.B. — sangles d’assise</footer><script>const chair=document.getElementById('chair'),status=document.getElementById('status');document.getElementById('reset').onclick=()=>{chair.cameraOrbit='20deg 78deg auto';chair.fieldOfView='auto';chair.cameraTarget='auto auto auto';chair.jumpCameraToGoal?.()};chair.addEventListener('load',()=>status.textContent='Glissez pour pivoter · Molette ou pincement pour zoomer');chair.addEventListener('error',()=>status.textContent='Le modèle n’a pas pu être affiché. Rechargez la page.');if(matchMedia('(prefers-reduced-motion: reduce)').matches)chair.removeAttribute('auto-rotate');(async()=>{try{const chunks=await Promise.all(Array.from({length:20},async(_,i)=>{const r=await fetch('assets/viewer-v9-final/part-'+i+'.txt');if(!r.ok)throw Error(r.status);return Uint8Array.from(atob((await r.text()).trim()),c=>c.charCodeAt(0))}));const blob=new Blob(chunks,{type:'model/gltf-binary'});if(blob.size!==3444820)throw Error('invalid model');chair.src=URL.createObjectURL(blob);await customElements.whenDefined('model-viewer')}catch(e){status.textContent='Chargement impossible. Veuillez actualiser la page.'}})();setTimeout(()=>{if(!customElements.get('model-viewer'))status.textContent='Le lecteur 3D n’a pas pu se charger. Essayez avec Chrome ou Safari.'},20000)</script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E.L.A.B. Therapy — Configurateur 3D</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f2f1;color:#233132;font:15px/1.45 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}button:disabled,input:disabled{opacity:.45;cursor:wait}button:focus-visible,input:focus-visible{outline:2px solid #467e7b;outline-offset:3px}header{display:flex;justify-content:space-between;align-items:center;padding:20px clamp(18px,4vw,56px);border-bottom:1px solid #d8e0de}header strong{letter-spacing:.17em;font-size:23px}header small{font-size:12px;color:#607674;letter-spacing:.12em}main{max-width:1540px;margin:auto;padding:clamp(14px,3vw,40px);display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,355px);gap:22px;align-items:start}.view{position:sticky;top:16px;background:#e0e5e3;border:1px solid #cfdbd7;border-radius:24px;overflow:hidden}#stage{position:relative;background:radial-gradient(ellipse at 48% 38%,#f7f8f6,#d3dddb 78%);height:clamp(400px,68vh,820px)}canvas{width:100%;height:100%;display:block;touch-action:none}.heading{position:absolute;top:24px;left:24px;pointer-events:none;max-width:80%}.heading small{letter-spacing:.14em;font-weight:600;color:#57706c}.heading h1{font-size:clamp(25px,3.5vw,44px);line-height:1.04;letter-spacing:-.045em;margin:6px 0;font-weight:550}.status{position:absolute;bottom:14px;left:16px;right:16px;text-align:center;color:#415854;font-size:12px;pointer-events:none}.actions{padding:12px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #cfdbd7;background:#e9eeeb}.actions button,.action{border-radius:30px;border:1px solid #aebfbb;background:#f7f9f7;color:#314d49;padding:9px 14px;font-size:12px;font-weight:600}.actions button.active,.primary{background:#315650!important;color:white!important;border-color:#315650!important}.sidebar{display:flex;flex-direction:column;gap:16px}.panel{background:#fff;border:1px solid #d6dfdb;border-radius:20px;padding:20px}.panel h2{font-size:18px;margin:0 0 5px;font-weight:650;letter-spacing:-.025em}.muted{font-size:12px;color:#657672;margin:0 0 14px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:45px;border-bottom:1px solid #eef1ef}.row:last-child{border-bottom:0}.row label{font-size:13px;font-weight:500}.pick{display:flex;align-items:center;gap:6px}input[type=color]{width:36px;height:30px;border:1px solid #d3ddda;border-radius:8px;padding:2px;background:#fff;cursor:pointer}.swatch{width:20px;height:20px;border-radius:50%;border:1px solid #b9c5c1;padding:0;flex:none}.range{margin:12px 0}.range label{display:flex;justify-content:space-between;font-size:13px;gap:10px}.range input{width:100%;accent-color:#315650;margin:9px 0}.movement{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}.movement button{background:#f2f5f3;border:1px solid #d3dfd9;color:#314d49;border-radius:12px;padding:10px 8px;font-size:12px;font-weight:650}.movement button.active{color:white;background:#315650;border-color:#315650}.footer{font-size:11px;color:#657672;padding:2px 6px}.reset{width:100%;margin-top:14px}output{font-variant-numeric:tabular-nums;color:#4b6760}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#edf1ef;color:#415854;font-size:14px}#loading[hidden]{display:none}@media(max-width:810px){main{grid-template-columns:1fr;gap:14px}.view{position:relative;top:0}#stage{height:clamp(340px,58vh,560px)}.heading{top:17px;left:17px}header{padding:14px 20px}.panel{padding:18px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><strong>E.L.A.B.</strong><small>THERAPY / CONFIGURATEUR 3D</small></header>
+<main>
+<section class="view" aria-label="Visionneuse 3D">
+<div id="stage"><div class="heading"><small>FAUTEUIL THÉRAPEUTIQUE</small><h1>Votre fauteuil.<br>Votre configuration.</h1></div><div id="loading" role="status">Chargement du fauteuil…</div><div class="status" id="status" aria-live="polite"> </div></div>
+<div class="actions"><button disabled id="front">Vue ¾</button><button disabled id="side">Profil</button><button disabled id="rear">Dos</button><button disabled id="spin">Rotation 360°</button><button disabled id="zoomIn">Zoom +</button><button disabled id="zoomOut">Zoom −</button></div>
+</section>
+<aside class="sidebar">
+<section class="panel"><h2>Personnaliser les couleurs</h2><p class="muted">Chaque élément se règle séparément. Cliquez sur le carré pour choisir n’importe quelle couleur.</p><div id="colors"></div><button disabled id="restoreColors" class="action reset">Couleurs d’origine</button></section>
+<section class="panel"><h2>Coussin amovible</h2><p class="muted">Ajustez la hauteur sur le dossier et la position sur sa sangle.</p><div class="range"><label for="pillowHeight">Hauteur <output id="heightValue">Position haute</output></label><input disabled id="pillowHeight" type="range" min="0" max="100" value="100"></div><div class="range"><label for="pillowSide">Déplacement latéral <output id="sideValue">Centre</output></label><input disabled id="pillowSide" type="range" min="-100" max="100" value="0"></div><button disabled class="action" id="restorePillow">Position d’origine</button></section>
+<section class="panel"><h2>Le fauteuil en mouvement</h2><p class="muted">Démonstrations 3D du fonctionnement de l’inclinaison globale et de la mobilité latérale de l’assise.</p><div class="movement"><button disabled id="demoTilt">Inclinaison</button><button disabled id="demoSeat">Mobilité</button></div><div class="range"><label for="tilt">Inclinaison <output id="tiltValue">0°</output></label><input disabled id="tilt" type="range" min="0" max="120" value="0"></div><div class="range"><label for="seat">Pivot de l’assise <output id="seatValue">Centre</output></label><input disabled id="seat" type="range" min="-100" max="100" value="0"></div><button disabled class="action reset" id="stop">Arrêter / position initiale</button></section>
+<p class="footer">Maquette de présentation. Les courses et les mouvements sont représentés à titre visuel, selon les références disponibles.</p>
+</aside>
+</main>
+<script>setTimeout(()=>{const e=document.getElementById("loading");if(e&&!e.hidden&&e.textContent==="Chargement du fauteuil…")e.textContent="Le lecteur 3D met du temps à se charger. Vérifiez la connexion et actualisez si nécessaire."},25000)</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const $=id=>document.getElementById(id);
+const stage=$('stage'), status=$('status'), loading=$('loading');
+const zones=[
+ ['housing','Capot du lest','#24292c'],['base','Pieds et châssis','#171c20'],
+ ['back','Coussin du dossier','#293d55'],['backRear','Revêtement arrière','#e5e2dc'],
+ ['backFrame','Support métallique du dossier','#171b1f'],['seat','Coussin de l’assise','#293d55'],
+ ['seatBottom','Structure sous l’assise','#20292e'],['seams','Coutures et liserés','#f0eee9'],
+ ['grip','Mousses des poignées','#293d55'],['handle','Métal des poignées','#22292c'],
+ ['straps','Sangles','#737d87'],['pillow','Petit coussin Therapy','#293d55'],
+ ['hardware','Boucles et fixations','#353c42'],['remote','Télécommande et câble','#24292d']
+];
+const zoneMaterials=new Map(zones.map(([key])=>[key,[]]));
+let ready=false,controls,renderer,scene,camera,tiltGroup,seatGroup,pillow,headStraps=[],pillowOrigin,mode=null,elapsed=0,last=0,spin=false;
+const tiltPivot=new THREE.Vector3(0,-.155,-.155),seatPivot=new THREE.Vector3(0,-.115,.028);
+const worldToTilt=new THREE.Vector3().copy(tiltPivot).negate();
+const worldToSeat=new THREE.Vector3().copy(seatPivot).negate();
+const clamp=THREE.MathUtils.clamp;
+function setup(){
+ scene=new THREE.Scene();
+ camera=new THREE.PerspectiveCamera(35,1,.01,50);
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ stage.insertBefore(renderer.domElement,stage.firstChild);renderer.domElement.setAttribute('aria-label','Modèle interactif du fauteuil E.L.A.B.');
+ controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=false;controls.minDistance=.7;controls.maxDistance=4;controls.minPolarAngle=.25;controls.maxPolarAngle=1.92;controls.target.set(0,-.035,0);
+ controls.addEventListener('start',()=>{controls.autoRotate=false;spin=false;$('spin').classList.remove('active')});
+ const pmrem=new THREE.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.04).texture;env.dispose();pmrem.dispose();
+ const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(-2,3,3);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-1.3;key.shadow.camera.right=1.3;key.shadow.camera.top=1.3;key.shadow.camera.bottom=-1.3;key.shadow.normalBias=.009;scene.add(key);
+ const fill=new THREE.DirectionalLight(0xffffff,1.0);fill.position.set(2,1,-2);scene.add(fill);scene.add(new THREE.HemisphereLight(0xf5faff,0xb6c8c1,1));
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({opacity:.16}));floor.rotation.x=-Math.PI/2;floor.position.y=-.493;floor.receiveShadow=true;scene.add(floor);
+ tiltGroup=new THREE.Group();tiltGroup.position.copy(tiltPivot);scene.add(tiltGroup);
+ const tiltContent=new THREE.Group();tiltContent.position.copy(worldToTilt);tiltGroup.add(tiltContent);
+ seatGroup=new THREE.Group();seatGroup.position.copy(seatPivot);tiltContent.add(seatGroup);
+ const seatContent=new THREE.Group();seatContent.position.copy(worldToSeat);seatGroup.add(seatContent);
+ function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+ new ResizeObserver(resize).observe(stage);resize();setView('front');
+ return {tiltContent,seatContent};
+}
+function setView(view){
+ const positions={front:[1.48,.57,2.25],side:[2.7,.37,.02],rear:[-1.48,.65,-2.25]};
+ const distance=stage.clientWidth/stage.clientHeight<.83?1.16:1;
+ camera.position.set(...positions[view]).multiplyScalar(distance);controls.target.set(0,-.035,0);controls.update();
+}
+function addMaterial(mesh,key){
+ const source=mesh.material;mesh.material=source.clone();
+ const list=zoneMaterials.get(key);
+ list.push({material:mesh.material,color:source.color.clone(),map:source.map,metalness:source.metalness,roughness:source.roughness,metalnessMap:source.metalnessMap});
+ mesh.castShadow=true;mesh.receiveShadow=true;
+}
+function classify(x,z,y,mat){
+ // x=left/right, y=depth (negative toward front), z=height in the original chair.
+ const ax=Math.abs(x);
+ if(mat.includes('Sangle'))return ['straps','tilt'];
+ if(z<-.33||(y>.06&&z<-.145)){
+  return [y>.055&&ax<.263&&z>-.462?'housing':'base','fixed'];
+ }
+ if(y>.064&&z>=-.145)return ['backFrame','tilt'];
+ if(ax>.234&&y<.053&&z>-.18)return ['handle','seat'];
+ if(y<.065&&z>-.29){
+  const profile=[[-.50,-.225],[-.47,-.224],[-.45,-.196],[-.43,-.144],[-.405,-.111],[-.38,-.085],[-.35,-.078],[-.30,-.083],[-.25,-.091],[-.2,-.104],[-.15,-.115],[-.10,-.125],[-.05,-.135],[.0,-.145],[.055,-.149],[.065,-.149]];
+  let lower=-.149;
+  for(let i=1;i<profile.length;i++){if(y<=profile[i][0]){const a=profile[i-1],b=profile[i];lower=THREE.MathUtils.lerp(a[1],b[1],clamp((y-a[0])/(b[0]-a[0]),0,1));break}}
+  if(ax<.228&&z>lower&&z<.028)return ['seat','seat'];
+  return ['seatBottom','seat'];
+ }
+ return ['backFrame','tilt'];
+}
+function partition(mesh,parents){
+ const geom=mesh.geometry.clone();geom.applyMatrix4(mesh.matrixWorld);
+ const p=geom.getAttribute('position');const index=geom.index;const count=index?index.count:p.count;
+ const buckets=new Map();
+ for(let i=0;i<count;i+=3){
+  const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
+  const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,z=(p.getY(a)+p.getY(b)+p.getY(c))/3,y=-(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
+  const [key,assembly]=classify(x,z,y,mesh.material.name||'');const id=key+'|'+assembly;
+  if(!buckets.has(id))buckets.set(id,[]);buckets.get(id).push(a,b,c);
+ }
+ for(const [id,indices] of buckets){
+  const [key,assembly]=id.split('|');const g=new THREE.BufferGeometry();
+  for(const [name,attr] of Object.entries(geom.attributes))g.setAttribute(name,attr);
+  g.setIndex(indices);g.computeBoundingSphere();g.computeBoundingBox();
+  const part=new THREE.Mesh(g,mesh.material);part.name='Zone_'+id;addMaterial(part,key);parents[assembly].add(part);
+ }
+}
+function route(name){
+ if(name.startsWith('Localized'))return ['back','tilt'];
+ if(name.startsWith('Dossier'))return ['back','tilt'];
+ if(name.startsWith('Panneau'))return ['backRear','tilt'];
+ if(name.startsWith('Couture'))return ['seams','tilt'];
+ if(name.startsWith('Liseré'))return ['seams','seat'];
+ if(name.startsWith('Coussin poignée'))return ['grip','seat'];
+ if(name.startsWith('Coussin de tête'))return ['pillow','tilt'];
+ if(name.startsWith('Sangle arrière'))return ['straps','tilt'];
+ if(name.startsWith('Boucle de coussin'))return ['hardware','tilt'];
+ if(name.startsWith('Sangle'))return ['straps','seat'];
+ if(/Handset|Tactile|Wired/.test(name))return ['remote','seat'];
+ return ['hardware','seat'];
+}
+async function loadModel(parents){
+ const chunks=await Promise.all(Array.from({length:20},async(_,i)=>{
+  const r=await fetch('assets/viewer-v9-final/part-'+i+'.txt');if(!r.ok)throw Error('Téléchargement incomplet');return Uint8Array.from(atob((await r.text()).trim()),x=>x.charCodeAt(0))
+ }));
+ const buf=await new Blob(chunks).arrayBuffer();if(buf.byteLength!==3444820)throw Error('Modèle incomplet');
+ const gltf=await new GLTFLoader().parseAsync(buf,'');gltf.scene.updateMatrixWorld(true);
+ const children=[...gltf.scene.children];
+ for(const node of children){
+  if(node.name.startsWith('tripo_node')||node.name.startsWith('tripo node')){
+   node.traverse(m=>{if(m.isMesh)partition(m,parents)});continue;
+  }
+  const name=node.name.replaceAll('_',' ');
+  const [key,assembly]=route(name);
+  node.traverse(m=>{if(m.isMesh)addMaterial(m,key)});
+  parents[assembly].add(node);
+  if(key==='pillow'){pillow=node;pillowOrigin=node.position.clone()}
+  if(name.startsWith('Sangle arrière')||name.startsWith('Boucle de coussin'))headStraps.push({node,position:node.position.clone(),scale:node.scale.clone()});
+ }
+ // The attachment position is expressed in the original world coordinates of the model.
+ if(!pillow||headStraps.length<2)throw Error('Éléments de réglage manquants');
+}
+function replacePillowTexture(entry,hex){
+ const image=entry.map?.image;if(!image)return false;
+ const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+ const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
+ const bg=[d[0],d[1],d[2]],rgb=hex.match(/\w\w/g).map(n=>parseInt(n,16));
+ for(let i=0;i<d.length;i+=4){const delta=Math.max(Math.abs(d[i]-bg[0]),Math.abs(d[i+1]-bg[1]),Math.abs(d[i+2]-bg[2]));const alpha=clamp((delta-9)/50,0,1);for(let c=0;c<3;c++)d[i+c]=Math.round(rgb[c]*(1-alpha)+d[i+c]*alpha)}
+ ctx.putImageData(pixels,0,0);const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.flipY=false;tex.anisotropy=4;const prev=entry.material.map;if(prev&&prev!==entry.map)prev.dispose();entry.material.map=tex;entry.material.color.set(0xffffff);entry.material.needsUpdate=true;return true;
+}
+function setColor(key,hex){
+ for(const entry of zoneMaterials.get(key)){
+  const m=entry.material;
+  if(key==='pillow'&&replacePillowTexture(entry,hex))continue;
+  m.color.set(hex);m.map=null;
+  if(entry.map&&m.metalnessMap){m.metalnessMap=null;m.metalness=['base','backFrame','seatBottom','handle','hardware'].includes(key)?.35:0;m.roughness=.72}
+  m.needsUpdate=true;
+ }
+}
+function restoreColors(){
+ for(const [key,,hex] of zones){$('color-'+key).value=hex;for(const e of zoneMaterials.get(key)){const m=e.material;if(m.map&&m.map!==e.map)m.map.dispose();m.color.copy(e.color);m.map=e.map;m.metalness=e.metalness;m.roughness=e.roughness;m.metalnessMap=e.metalnessMap;m.needsUpdate=true}}
+}
+function buildColors(){
+ for(const [key,label,hex] of zones){
+  const row=document.createElement('div');row.className='row';const lab=document.createElement('label');lab.htmlFor='color-'+key;lab.textContent=label;
+  const pick=document.createElement('div');pick.className='pick';
+  const presets=key==='seams'||key==='backRear'?['#ece9e3','#909c9a','#20262c']:key==='straps'?['#737d87','#25292e','#d2cdc1']:['#293d55','#294f49','#d2c8b8'];
+  for(const color of presets){const b=document.createElement('button');b.disabled=true;b.className='swatch';b.style.background=color;b.title=color;b.setAttribute('aria-label',label+' '+color);b.onclick=()=>{const inp=$('color-'+key);inp.value=color;setColor(key,color)};pick.append(b)}
+  const input=document.createElement('input');input.type='color';input.id='color-'+key;input.value=hex;input.disabled=true;input.oninput=()=>setColor(key,input.value);pick.append(input);row.append(lab,pick);$('colors').append(row);
+ }
+}
+function setPillow(){
+ if(!ready)return;
+ const height=Number($('pillowHeight').value)/100;
+ const lateral=Number($('pillowSide').value)/100;
+ const delta=-.34*(1-height);const t=clamp((.391+delta+.073)/.564,0,1);
+ const width=.24+.029*Math.exp(-(((t-.35)/.26)**2))-.038*Math.abs(2*t-1)**14;
+ pillow.position.copy(pillowOrigin);pillow.position.y+=delta;pillow.position.z-=.558*delta;pillow.position.x+=lateral*.065;
+ const referenceT=(.391+.073)/.564;const referenceWidth=.24+.029*Math.exp(-(((referenceT-.35)/.26)**2))-.038*Math.abs(2*referenceT-1)**14;const factor=width/referenceWidth;
+ for(const o of headStraps){o.node.position.copy(o.position);o.node.position.y+=delta;o.node.position.z-=.558*delta;o.node.scale.copy(o.scale);if(o.node.name.startsWith('Sangle'))o.node.scale.x*=factor}
+ $('heightValue').textContent=height>.88?'Position haute':height<.15?'Position basse':Math.round(height*100)+' %';
+ $('sideValue').textContent=Math.abs(lateral)<.03?'Centre':(lateral<0?'Gauche ':'Droite ')+Math.round(Math.abs(lateral)*100)+' %';
+}
+function applyPose(tilt,seat){
+ // Neutral mesh is already inclined approximately 29°.  The 120° reference
+ // endpoint corresponds to a roughly horizontal/slightly descending backrest.
+ tiltGroup.rotation.x=-THREE.MathUtils.degToRad(68)*tilt/120;
+ const s=seat/100;seatGroup.rotation.y=THREE.MathUtils.degToRad(55)*s;seatGroup.position.copy(seatPivot);seatGroup.position.x+=s*.075;
+ $('tilt').value=String(Math.round(tilt));$('seat').value=String(Math.round(seat));
+ $('tiltValue').textContent=Math.round(tilt)+'°';$('seatValue').textContent=Math.abs(seat)<1?'Centre':(seat<0?'Gauche ':'Droite ')+Math.round(Math.abs(seat))+' %';
+}
+function endDemo(){mode=null;for(const id of ['demoTilt','demoSeat']){$(id).classList.remove('active');$(id).setAttribute('aria-pressed','false')}}
+function startDemo(which){if(mode===which){endDemo();return}endDemo();mode=which;elapsed=0;$(which==='tilt'?'demoTilt':'demoSeat').classList.add('active');$(which==='tilt'?'demoTilt':'demoSeat').setAttribute('aria-pressed','true');controls.autoRotate=false;spin=false;$('spin').classList.remove('active');setView('side');applyPose(0,0)}
+function frame(now){
+ const dt=Math.min((now-last)/1000,.05);last=now;
+ if(ready&&mode){elapsed+=dt;if(mode==='tilt'){const t=.5-.5*Math.cos(2*Math.PI*elapsed/12);applyPose(120*t,0)}else{const s=Math.sin(2*Math.PI*elapsed/10);applyPose(56,100*s)}}
+ controls.update();renderer.render(scene,camera);requestAnimationFrame(frame);
+}
+function bind(){
+ for(const v of ['front','side','rear'])$(v).onclick=()=>setView(v);
+ $('spin').onclick=()=>{spin=!spin;controls.autoRotate=spin;controls.autoRotateSpeed=.8;$('spin').classList.toggle('active',spin)};
+ $('zoomIn').onclick=()=>{camera.position.sub(controls.target).multiplyScalar(.85).add(controls.target);controls.update()};
+ $('zoomOut').onclick=()=>{camera.position.sub(controls.target).multiplyScalar(1.15).add(controls.target);controls.update()};
+ $('restoreColors').onclick=restoreColors;
+ $('pillowHeight').oninput=setPillow;$('pillowSide').oninput=setPillow;
+ $('restorePillow').onclick=()=>{$('pillowHeight').value=100;$('pillowSide').value=0;setPillow()};
+ $('demoTilt').onclick=()=>startDemo('tilt');$('demoSeat').onclick=()=>startDemo('seat');
+ for(const id of ['tilt','seat'])$(id).oninput=()=>{endDemo();applyPose(Number($('tilt').value),Number($('seat').value))};
+ $('stop').onclick=()=>{endDemo();applyPose(0,0)};
+}
+buildColors();bind();
+try{
+ const {tiltContent,seatContent}=setup();await loadModel({fixed:scene,tilt:tiltContent,seat:seatContent});
+ ready=true;loading.hidden=true;status.textContent='Glissez pour pivoter · Molette ou pincement pour zoomer';document.querySelectorAll('button,input').forEach(n=>n.disabled=false);applyPose(0,0);requestAnimationFrame(frame);
+}catch(error){loading.textContent='Impossible de charger le fauteuil. Rechargez la page.';console.error(error)}
+</script>
+</body>
+</html>

@@ -33,7 +33,7 @@ const $=id=>document.getElementById(id);
 const stage=$('stage'), status=$('status'), loading=$('loading');
 const zones=[
  ['housing','Capot du lest','#24292c'],['base','Pieds et châssis','#171c20'],
- ['back','Coussin du dossier','#293d55'],['backRear','Dos du dossier','#181a1b'],
+ ['back','Coussin du dossier','#293d55'],['backRear','Dos du dossier','#181a1b'],['backEdge','Retour du dossier','#eeeae4'],
  ['backFrame','Support métallique du dossier','#171b1f'],['seat','Coussin de l’assise','#293d55'],
  ['seatBottom','Structure sous l’assise','#20292e'],['seams','Coutures et liserés','#f0eee9'],
  ['grip','Mousses des poignées','#293d55'],['handle','Métal des poignées','#22292c'],
@@ -181,7 +181,7 @@ async function loadModel(parents){
     return new THREE.Vector3(width+.0005,-.073+i*.564/72,depth);
    });
    // Split the actual upholstery surface at the same mid-depth as the piping.
-   const faces=[{positions:[],normals:[]},{positions:[],normals:[]}];
+   const faces=Array.from({length:3},()=>({positions:[],normals:[]}));
    const normals=cover.attributes.normal;
    function sample(index){
     const p=new THREE.Vector3().fromBufferAttribute(vertices,index);
@@ -212,7 +212,11 @@ async function loadModel(parents){
       portions[0].push(junction);portions[1].push(junction);
      }
     }
-    portions.forEach((poly,k)=>emitPolygon(poly,faces[k]));
+    emitPolygon(portions[0],faces[0]);
+    // Keep the rear-facing panel dark; the wrap on the edge has its own finish.
+    const normal=triangle[0].n.clone().add(triangle[1].n).add(triangle[2].n).normalize();
+    const rearFacing=(-normal.z-.55*normal.y)/Math.hypot(1,.55)>.78;
+    emitPolygon(portions[1],faces[rearFacing?1:2]);
    }
    function surface(bucket){
     const geometry=new THREE.BufferGeometry();
@@ -224,6 +228,12 @@ async function loadModel(parents){
    const rearCover=new THREE.Mesh(surface(faces[1]),node.material);
    addMaterial(rearCover,'backRear');
    parents.tilt.add(rearCover);
+   const edgeMaterial=node.material.clone();
+   edgeMaterial.color.set('#eeeae4');
+   edgeMaterial.map=null;
+   const edgeCover=new THREE.Mesh(surface(faces[2]),edgeMaterial);
+   addMaterial(edgeCover,'backEdge');
+   parents.tilt.add(edgeCover);
    const across=point=>[.97,.9,.65,.3,0,-.3,-.65,-.9,-.97].map(f=>new THREE.Vector3(point.x*f,point.y,point.z));
    const other=side.slice().reverse().map(v=>new THREE.Vector3(-v.x,v.y,v.z));
    const contour=[...side,...across(side.at(-1)),...other];
@@ -286,7 +296,14 @@ function applyPose(tilt,seat){
  // Neutral mesh is already inclined approximately 29°.  The 120° reference
  // endpoint corresponds to a roughly horizontal/slightly descending backrest.
  tiltGroup.rotation.x=-THREE.MathUtils.degToRad(68)*tilt/120;
- const s=seat/100;seatGroup.rotation.y=THREE.MathUtils.degToRad(55)*s;seatGroup.position.copy(seatPivot);seatGroup.position.x+=s*.075;
+ const s=seat/100;
+ const travel=Math.abs(s);
+ const angle=THREE.MathUtils.degToRad(68)*s*travel*(2-travel);
+ seatGroup.rotation.y=angle;
+ seatGroup.position.copy(seatPivot);
+ seatGroup.position.x+=.115*s;
+ // Compensate for the inward sweep of the rear corner as the seat turns.
+ seatGroup.position.z+=.305*Math.abs(Math.sin(angle));
  $('tilt').value=String(Math.round(tilt));$('seat').value=String(Math.round(seat));
  $('tiltValue').textContent=Math.round(tilt)+'°';$('seatValue').textContent=Math.abs(seat)<1?'Centre':(seat<0?'Gauche ':'Droite ')+Math.round(Math.abs(seat))+' %';
 }

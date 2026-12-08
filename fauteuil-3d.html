@@ -157,24 +157,36 @@ async function loadModel(parents){
    node.traverse(m=>{if(m.isMesh)partition(m,parents)});continue;
   }
   const name=node.name.replaceAll('_',' ');
-  if(name.startsWith('Couture blanche latérale')){
-   node.position.z+=.002;
-   node.traverse(part=>{
-    if(!part.isMesh)return;
-    const geometry=part.geometry.clone();
-    const points=geometry.attributes.position;
-    const normals=geometry.attributes.normal;
-    if(!normals)return;
-    const offset=new THREE.Vector3();
-    const scale=part.getWorldScale(new THREE.Vector3());
-    for(let i=0;i<points.count;i++){
-     offset.fromBufferAttribute(normals,i).normalize().multiplyScalar(.0007).divide(scale);
-     points.setXYZ(i,points.getX(i)+offset.x,points.getY(i)+offset.y,points.getZ(i)+offset.z);
-    }
-    geometry.computeBoundingSphere();
-    geometry.computeBoundingBox();
-    part.geometry=geometry;
+  if(name.startsWith('Couture blanche latérale')||name.startsWith('Couture du retour arrière'))continue;
+  if(name.startsWith('Dossier galbé')){
+   const cover=node.geometry.clone();
+   const vertices=cover.attributes.position;
+   const rows=Array.from({length:73},()=>[]);
+   for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i), y=vertices.getY(i), depth=vertices.getZ(i);
+    const rear=-.17-.55*y;
+    const z=depth-.12*Math.max(0,depth-rear);
+    vertices.setZ(i,z);
+    const row=Math.round((y+.073)*72/.564);
+    if(rows[row]&&Math.abs(y-(-.073+row*.564/72))<.00001)rows[row].push({x,z});
+   }
+   cover.computeVertexNormals();
+   cover.computeBoundingSphere();
+   cover.computeBoundingBox();
+   node.geometry=cover;
+   const side=rows.map((row,i)=>{
+    const width=Math.max(...row.map(v=>v.x));
+    const depths=row.filter(v=>v.x>width-.0002).map(v=>v.z);
+    const depth=THREE.MathUtils.lerp(Math.min(...depths),Math.max(...depths),.67);
+    return new THREE.Vector3(width+.0005,-.073+i*.564/72,depth);
    });
+   const across=point=>[.97,.9,.65,.3,0,-.3,-.65,-.9,-.97].map(f=>new THREE.Vector3(point.x*f,point.y,point.z));
+   const other=side.slice().reverse().map(v=>new THREE.Vector3(-v.x,v.y,v.z));
+   const contour=[...side,...across(side.at(-1)),...other,...across(other.at(-1))];
+   const path=new THREE.CatmullRomCurve3(contour,true);
+   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0026,10,true),new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.82}));
+   addMaterial(piping,'seams');
+   parents.tilt.add(piping);
   }
   const [key,assembly]=route(name);
   node.traverse(m=>{if(m.isMesh)addMaterial(m,key)});

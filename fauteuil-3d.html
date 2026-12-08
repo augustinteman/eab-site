@@ -96,7 +96,9 @@ function classify(x,z,y,mat){
  if(z<-.33||(y>.06&&z<-.145)){
   return [y>.055&&ax<.263&&z>-.462?'housing':'base','fixed'];
  }
- if(y>.064&&z>=-.145)return ['backFrame','tilt'];
+ if(mat.includes('Rear steel')&&y>-.025)return ['backFrame','tilt'];
+ if(y>-.02&&z>-.088)return ['backFrame','tilt'];
+ if(y>.045&&z>=-.145)return ['backFrame','tilt'];
  if(ax>.234&&y<.053&&z>-.18)return ['handle','seat'];
  if(y<.065&&z>-.29){
   const lower=seatUnderside(y);
@@ -105,8 +107,38 @@ function classify(x,z,y,mat){
  }
  return ['backFrame','tilt'];
 }
+function splitRearBoundary(geometry){
+ const attributes=Object.entries(geometry.attributes);
+ const data=Object.fromEntries(attributes.map(([name])=>[name,[]]));
+ const index=geometry.index,positions=geometry.attributes.position;
+ const count=index?index.count:positions.count;
+ function emit(poly){
+  for(let i=1;i<poly.length-1;i++)for(const v of [poly[0],poly[i],poly[i+1]]){
+   for(const [name,attr] of attributes)for(let k=0;k<attr.itemSize;k++){
+    data[name].push(THREE.MathUtils.lerp(attr.getComponent(v.a,k),attr.getComponent(v.b,k),v.t));
+   }
+  }
+ }
+ for(let i=0;i<count;i+=3){
+  const tri=[0,1,2].map(k=>index?index.getX(i+k):i+k);
+  const halves=[[],[]];
+  for(let k=0;k<3;k++){
+   const a=tri[k],b=tri[(k+1)%3],da=positions.getZ(a)+.045,db=positions.getZ(b)+.045;
+   halves[Number(da<0)].push({a,b:a,t:0});
+   if((da<0)!==(db<0)){
+    const cut={a,b,t:da/(da-db)};
+    halves[0].push(cut);halves[1].push(cut);
+   }
+  }
+  halves.forEach(emit);
+ }
+ const clean=new THREE.BufferGeometry();
+ for(const [name,attr] of attributes)clean.setAttribute(name,new THREE.Float32BufferAttribute(data[name],attr.itemSize));
+ return clean;
+}
 function partition(mesh,parents){
- const geom=mesh.geometry.clone();geom.applyMatrix4(mesh.matrixWorld);
+ let geom=mesh.geometry.clone();geom.applyMatrix4(mesh.matrixWorld);
+ geom=splitRearBoundary(geom);
  const p=geom.getAttribute('position');const index=geom.index;const count=index?index.count:p.count;
  const buckets=new Map();
  for(let i=0;i<count;i+=3){
@@ -201,22 +233,30 @@ async function loadModel(parents){
    const indices=cover.index;
    for(let i=0;i<indices.count;i+=3){
     const triangle=[0,1,2].map(k=>sample(indices.getX(i+k)));
-    const portions=[[],[]];
-    for(let k=0;k<3;k++){
-     const a=triangle[k],b=triangle[(k+1)%3];
-     const region=a.d<0?1:0;
+    const splitAt=(polygon,cut)=>{
+     const portions=[[],[]];
+    for(let k=0;k<polygon.length;k++){
+     const a=polygon[k],b=polygon[(k+1)%polygon.length];
+     const region=a.d<cut?1:0;
      portions[region].push(a);
-     if((a.d<0)!==(b.d<0)){
-      const t=a.d/(a.d-b.d);
-      const junction={p:a.p.clone().lerp(b.p,t),n:a.n.clone().lerp(b.n,t).normalize()};
+     if((a.d<cut)!==(b.d<cut)){
+      const t=(a.d-cut)/(a.d-b.d);
+      const junction={d:cut,p:a.p.clone().lerp(b.p,t),n:a.n.clone().lerp(b.n,t).normalize()};
       portions[0].push(junction);portions[1].push(junction);
      }
     }
+    return portions;
+    };
+    const portions=splitAt(triangle,0);
     emitPolygon(portions[0],faces[0]);
     // Keep the rear-facing panel dark; the wrap on the edge has its own finish.
     const normal=triangle[0].n.clone().add(triangle[1].n).add(triangle[2].n).normalize();
     const rearFacing=(-normal.z-.55*normal.y)/Math.hypot(1,.55)>.78;
-    emitPolygon(portions[1],faces[rearFacing?1:2]);
+    if(rearFacing)emitPolygon(portions[1],faces[1]);
+    else{
+     const [trim,rear]=splitAt(portions[1],-.004);
+     emitPolygon(trim,faces[2]);emitPolygon(rear,faces[1]);
+    }
    }
    function surface(bucket){
     const geometry=new THREE.BufferGeometry();
@@ -238,7 +278,7 @@ async function loadModel(parents){
    const other=side.slice().reverse().map(v=>new THREE.Vector3(-v.x,v.y,v.z));
    const contour=[...side,...across(side.at(-1)),...other];
    const path=new THREE.CatmullRomCurve3(contour,false);
-   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0042,14,false),new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.82}));
+   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0028,14,false),new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.82}));
    addMaterial(piping,'seams');
    parents.tilt.add(piping);
   }
@@ -298,12 +338,10 @@ function applyPose(tilt,seat){
  tiltGroup.rotation.x=-THREE.MathUtils.degToRad(68)*tilt/120;
  const s=seat/100;
  const travel=Math.abs(s);
- const angle=THREE.MathUtils.degToRad(68)*s*travel*(2-travel);
+ const angle=THREE.MathUtils.degToRad(82)*s*travel*travel;
  seatGroup.rotation.y=angle;
  seatGroup.position.copy(seatPivot);
- seatGroup.position.x+=.115*s;
- // Compensate for the inward sweep of the rear corner as the seat turns.
- seatGroup.position.z+=.305*Math.abs(Math.sin(angle));
+ seatGroup.position.x+=.28*s;
  $('tilt').value=String(Math.round(tilt));$('seat').value=String(Math.round(seat));
  $('tiltValue').textContent=Math.round(tilt)+'°';$('seatValue').textContent=Math.abs(seat)<1?'Centre':(seat<0?'Gauche ':'Droite ')+Math.round(Math.abs(seat))+' %';
 }

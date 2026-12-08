@@ -75,6 +75,12 @@ function setView(view){
 function addMaterial(mesh,key){
  const source=mesh.material.clone();
  if(key==='backRear'){source.color.set('#181a1b');source.map=null}
+ // The fused scan carries baked upholstery colors across mechanical boundaries.
+ if(mesh.name.startsWith('Zone_')&&['housing','base','backFrame','seatBottom','handle'].includes(key)){
+  source.color.set(zones.find(z=>z[0]===key)[2]);
+  source.map=null;source.metalnessMap=null;source.roughnessMap=null;source.vertexColors=false;
+  source.metalness=.26;source.roughness=.69;
+ }
  mesh.material=source;
  const list=zoneMaterials.get(key);
  list.push({material:mesh.material,color:source.color.clone(),map:source.map,metalness:source.metalness,roughness:source.roughness,metalnessMap:source.metalnessMap});
@@ -96,6 +102,7 @@ function classify(x,z,y,mat){
  if(z<-.33||(y>.06&&z<-.145)){
   return [y>.055&&ax<.263&&z>-.462?'housing':'base','fixed'];
  }
+ if(mat.includes('uniform navy upholstery')&&y<-.045&&z>seatUnderside(y)&&z<.065&&ax<.24)return ['seat','seat'];
  if(mat.includes('Rear steel')&&y>-.025)return ['backFrame','tilt'];
  if(y>-.02&&z>-.088)return ['backFrame','tilt'];
  if(y>.045&&z>=-.145)return ['backFrame','tilt'];
@@ -251,10 +258,10 @@ async function loadModel(parents){
     emitPolygon(portions[0],faces[0]);
     // Keep the rear-facing panel dark; the wrap on the edge has its own finish.
     const normal=triangle[0].n.clone().add(triangle[1].n).add(triangle[2].n).normalize();
-    const rearFacing=(-normal.z-.55*normal.y)/Math.hypot(1,.55)>.78;
+    const rearFacing=(-normal.z-.55*normal.y)/Math.hypot(1,.55)>.94;
     if(rearFacing)emitPolygon(portions[1],faces[1]);
     else{
-     const [trim,rear]=splitAt(portions[1],-.004);
+     const [trim,rear]=splitAt(portions[1],-.032);
      emitPolygon(trim,faces[2]);emitPolygon(rear,faces[1]);
     }
    }
@@ -278,11 +285,12 @@ async function loadModel(parents){
    const other=side.slice().reverse().map(v=>new THREE.Vector3(-v.x,v.y,v.z));
    const contour=[...side,...across(side.at(-1)),...other];
    const path=new THREE.CatmullRomCurve3(contour,false);
-   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0028,14,false),new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.82}));
+   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0035,14,false),new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.82}));
    addMaterial(piping,'seams');
    parents.tilt.add(piping);
   }
   const [key,assembly]=route(name);
+  if(key==='backRear')node.scale.x*=.94;
   node.traverse(m=>{if(m.isMesh)addMaterial(m,key)});
   parents[assembly].add(node);
   if(key==='pillow'){pillow=node;pillowOrigin=node.position.clone()}

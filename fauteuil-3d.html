@@ -78,6 +78,12 @@ function addMaterial(mesh,key){
  list.push({material:mesh.material,color:source.color.clone(),map:source.map,metalness:source.metalness,roughness:source.roughness,metalnessMap:source.metalnessMap});
  mesh.castShadow=true;mesh.receiveShadow=true;
 }
+function seatUnderside(y){
+  const profile=[[-.50,-.225],[-.47,-.224],[-.45,-.196],[-.43,-.144],[-.405,-.111],[-.38,-.085],[-.35,-.078],[-.30,-.083],[-.25,-.091],[-.2,-.104],[-.15,-.115],[-.10,-.125],[-.05,-.135],[.0,-.145],[.055,-.149],[.065,-.149]];
+  let lower=-.149;
+  for(let i=1;i<profile.length;i++){if(y<=profile[i][0]){const a=profile[i-1],b=profile[i];lower=THREE.MathUtils.lerp(a[1],b[1],clamp((y-a[0])/(b[0]-a[0]),0,1));break}}
+  return lower;
+}
 function classify(x,z,y,mat){
  // x=left/right, y=depth (negative toward front), z=height in the original chair.
  const ax=Math.abs(x);
@@ -88,9 +94,7 @@ function classify(x,z,y,mat){
  if(y>.064&&z>=-.145)return ['backFrame','tilt'];
  if(ax>.234&&y<.053&&z>-.18)return ['handle','seat'];
  if(y<.065&&z>-.29){
-  const profile=[[-.50,-.225],[-.47,-.224],[-.45,-.196],[-.43,-.144],[-.405,-.111],[-.38,-.085],[-.35,-.078],[-.30,-.083],[-.25,-.091],[-.2,-.104],[-.15,-.115],[-.10,-.125],[-.05,-.135],[.0,-.145],[.055,-.149],[.065,-.149]];
-  let lower=-.149;
-  for(let i=1;i<profile.length;i++){if(y<=profile[i][0]){const a=profile[i-1],b=profile[i];lower=THREE.MathUtils.lerp(a[1],b[1],clamp((y-a[0])/(b[0]-a[0]),0,1));break}}
+  const lower=seatUnderside(y);
   if(ax<.228&&z>lower&&z<.028)return ['seat','seat'];
   return ['seatBottom','seat'];
  }
@@ -109,6 +113,15 @@ function partition(mesh,parents){
  for(const [id,indices] of buckets){
   const [key,assembly]=id.split('|');const g=new THREE.BufferGeometry();
   for(const [name,attr] of Object.entries(geom.attributes))g.setAttribute(name,attr);
+  if(key==='seat'){
+   const positions=p.clone();
+   for(const vertex of new Set(indices)){
+    const base=seatUnderside(-p.getZ(vertex));
+    const thickness=Math.max(0,p.getY(vertex)-base);
+    positions.setY(vertex,p.getY(vertex)-Math.min(.004,thickness*.09));
+   }
+   g.setAttribute('position',positions);
+  }
   g.setIndex(indices);g.computeBoundingSphere();g.computeBoundingBox();
   const part=new THREE.Mesh(g,mesh.material);part.name='Zone_'+id;addMaterial(part,key);parents[assembly].add(part);
  }
@@ -139,6 +152,25 @@ async function loadModel(parents){
    node.traverse(m=>{if(m.isMesh)partition(m,parents)});continue;
   }
   const name=node.name.replaceAll('_',' ');
+  if(name.startsWith('Couture blanche latérale')){
+   node.position.z+=.002;
+   node.traverse(part=>{
+    if(!part.isMesh)return;
+    const geometry=part.geometry.clone();
+    const points=geometry.attributes.position;
+    const normals=geometry.attributes.normal;
+    if(!normals)return;
+    const offset=new THREE.Vector3();
+    const scale=part.getWorldScale(new THREE.Vector3());
+    for(let i=0;i<points.count;i++){
+     offset.fromBufferAttribute(normals,i).normalize().multiplyScalar(.0007).divide(scale);
+     points.setXYZ(i,points.getX(i)+offset.x,points.getY(i)+offset.y,points.getZ(i)+offset.z);
+    }
+    geometry.computeBoundingSphere();
+    geometry.computeBoundingBox();
+    part.geometry=geometry;
+   });
+  }
   const [key,assembly]=route(name);
   node.traverse(m=>{if(m.isMesh)addMaterial(m,key)});
   parents[assembly].add(node);

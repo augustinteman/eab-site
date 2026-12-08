@@ -177,14 +177,58 @@ async function loadModel(parents){
    const side=rows.map((row,i)=>{
     const width=Math.max(...row.map(v=>v.x));
     const depths=row.filter(v=>v.x>width-.0002).map(v=>v.z);
-    const depth=THREE.MathUtils.lerp(Math.min(...depths),Math.max(...depths),.67);
+    const depth=THREE.MathUtils.lerp(Math.min(...depths),Math.max(...depths),.5);
     return new THREE.Vector3(width+.0005,-.073+i*.564/72,depth);
    });
+   // Split the actual upholstery surface at the same mid-depth as the piping.
+   const faces=[{positions:[],normals:[]},{positions:[],normals:[]}];
+   const normals=cover.attributes.normal;
+   function sample(index){
+    const p=new THREE.Vector3().fromBufferAttribute(vertices,index);
+    const n=new THREE.Vector3().fromBufferAttribute(normals,index);
+    const t=THREE.MathUtils.clamp((p.y+.073)*72/.564,0,72);
+    const mid=THREE.MathUtils.lerp(side[Math.floor(t)].z,side[Math.ceil(t)].z,t%1);
+    return {p,n,d:p.z-mid};
+   }
+   function emitPolygon(poly,bucket){
+    for(let i=1;i<poly.length-1;i++){
+     for(const v of [poly[0],poly[i],poly[i+1]]){
+      bucket.positions.push(v.p.x,v.p.y,v.p.z);
+      bucket.normals.push(v.n.x,v.n.y,v.n.z);
+     }
+    }
+   }
+   const indices=cover.index;
+   for(let i=0;i<indices.count;i+=3){
+    const triangle=[0,1,2].map(k=>sample(indices.getX(i+k)));
+    const portions=[[],[]];
+    for(let k=0;k<3;k++){
+     const a=triangle[k],b=triangle[(k+1)%3];
+     const region=a.d<0?1:0;
+     portions[region].push(a);
+     if((a.d<0)!==(b.d<0)){
+      const t=a.d/(a.d-b.d);
+      const junction={p:a.p.clone().lerp(b.p,t),n:a.n.clone().lerp(b.n,t).normalize()};
+      portions[0].push(junction);portions[1].push(junction);
+     }
+    }
+    portions.forEach((poly,k)=>emitPolygon(poly,faces[k]));
+   }
+   function surface(bucket){
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(bucket.positions,3));
+    geometry.setAttribute('normal',new THREE.Float32BufferAttribute(bucket.normals,3));
+    return geometry;
+   }
+   node.geometry=surface(faces[0]);
+   const rearCover=new THREE.Mesh(surface(faces[1]),node.material);
+   addMaterial(rearCover,'backRear');
+   parents.tilt.add(rearCover);
    const across=point=>[.97,.9,.65,.3,0,-.3,-.65,-.9,-.97].map(f=>new THREE.Vector3(point.x*f,point.y,point.z));
    const other=side.slice().reverse().map(v=>new THREE.Vector3(-v.x,v.y,v.z));
-   const contour=[...side,...across(side.at(-1)),...other,...across(other.at(-1))];
-   const path=new THREE.CatmullRomCurve3(contour,true);
-   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0026,10,true),new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.82}));
+   const contour=[...side,...across(side.at(-1)),...other];
+   const path=new THREE.CatmullRomCurve3(contour,false);
+   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0042,14,false),new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.82}));
    addMaterial(piping,'seams');
    parents.tilt.add(piping);
   }

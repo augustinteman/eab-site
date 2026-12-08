@@ -143,6 +143,46 @@ function splitRearBoundary(geometry){
  for(const [name,attr] of attributes)clean.setAttribute(name,new THREE.Float32BufferAttribute(data[name],attr.itemSize));
  return clean;
 }
+// Sweep closed sections along the original cushion's curved side profile.
+function buildSeatCushion(parent){
+ const profile=[
+  [-.063,-.123,.160],[-.053,-.122,.194],[-.030,-.119,.209],
+  [.045,-.109,.215],[.15,-.088,.216],[.27,-.064,.215],
+  [.335,-.057,.213],[.372,-.060,.212],[.404,-.080,.210],
+  [.428,-.109,.208],[.449,-.147,.207],[.462,-.182,.203],
+  [.473,-.204,.190],[.477,-.214,.157],[.478,-.218,.094]
+ ];
+ const curve=new THREE.CatmullRomCurve3(profile.map(([depth,height,width])=>new THREE.Vector3(width,height,depth)));
+ const positions=[],indices=[],rings=96,sides=64;
+ for(let i=0;i<=rings;i++){
+  const t=i/rings,point=curve.getPoint(t),dir=curve.getTangent(t);
+  const length=Math.hypot(dir.z,dir.y),ny=dir.z/length,nz=-dir.y/length;
+  for(let k=0;k<sides;k++){
+   const angle=2*Math.PI*k/sides,c=Math.cos(angle),s=Math.sin(angle);
+   const x=point.x*Math.sign(c)*Math.abs(c)**.32;
+   const offset=.016*Math.sign(s)*Math.abs(s)**.64;
+   positions.push(x,point.y+ny*offset,point.z+nz*offset);
+   if(i<rings){
+    const a=i*sides+k,b=i*sides+(k+1)%sides;
+    indices.push(a,b,a+sides,b,b+sides,a+sides);
+   }
+  }
+ }
+ for(const i of [0,rings]){
+  const p=curve.getPoint(i/rings),center=positions.length/3;
+  positions.push(0,p.y,p.z);
+  for(let k=0;k<sides;k++){
+   const a=i*sides+k,b=i*sides+(k+1)%sides;
+   indices.push(center,i===0?b:a,i===0?a:b);
+  }
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geometry.setIndex(indices);geometry.computeVertexNormals();
+ const material=new THREE.MeshStandardMaterial({color:'#293d55',roughness:.79});
+ const cushion=new THREE.Mesh(geometry,material);
+ cushion.name='Coussin continu de l’assise';addMaterial(cushion,'seat');parent.add(cushion);
+}
 function partition(mesh,parents){
  let geom=mesh.geometry.clone();geom.applyMatrix4(mesh.matrixWorld);
  geom=splitRearBoundary(geom);
@@ -151,21 +191,17 @@ function partition(mesh,parents){
  for(let i=0;i<count;i+=3){
   const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
   const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,z=(p.getY(a)+p.getY(b)+p.getY(c))/3,y=-(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
-  const [key,assembly]=classify(x,z,y,mesh.material.name||'');const id=key+'|'+assembly;
+  const [key,assembly]=classify(x,z,y,mesh.material.name||'');
+  // Replace the scan's upholstery, including the rear lip previously assigned to the frame.
+  const insideCushion=Math.abs(x)<.231 && y<.069 && z>seatUnderside(y)-.016 && z<.032;
+  const rearJunction=y>-.028 && y<.069 && z>=-.077;
+  if(key==='seat'||(insideCushion&&!rearJunction))continue;
+  const id=key+'|'+assembly;
   if(!buckets.has(id))buckets.set(id,[]);buckets.get(id).push(a,b,c);
  }
  for(const [id,indices] of buckets){
   const [key,assembly]=id.split('|');const g=new THREE.BufferGeometry();
   for(const [name,attr] of Object.entries(geom.attributes))g.setAttribute(name,attr);
-  if(key==='seat'){
-   const positions=p.clone();
-   for(const vertex of new Set(indices)){
-    const base=seatUnderside(-p.getZ(vertex));
-    const thickness=Math.max(0,p.getY(vertex)-base);
-    positions.setY(vertex,p.getY(vertex)-Math.min(.004,thickness*.09));
-   }
-   g.setAttribute('position',positions);
-  }
   g.setIndex(indices);g.computeBoundingSphere();g.computeBoundingBox();
   const part=new THREE.Mesh(g,mesh.material);part.name='Zone_'+id;addMaterial(part,key);parents[assembly].add(part);
  }
@@ -190,6 +226,7 @@ async function loadModel(parents){
  }));
  const buf=await new Blob(chunks).arrayBuffer();if(buf.byteLength!==3444820)throw Error('Modèle incomplet');
  const gltf=await new GLTFLoader().parseAsync(buf,'');gltf.scene.updateMatrixWorld(true);
+ buildSeatCushion(parents.seat);
  const children=[...gltf.scene.children];
  for(const node of children){
   if(node.name.startsWith('tripo_node')||node.name.startsWith('tripo node')){

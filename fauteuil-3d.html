@@ -74,6 +74,11 @@ function setView(view){
 }
 function addMaterial(mesh,key){
  const source=mesh.material.clone();
+ if(key==='grip'||key==='back'){
+  source.color.set(zones.find(zone=>zone[0]===key)[2]);
+  source.map=null;source.vertexColors=false;source.metalnessMap=null;
+  source.metalness=0;source.roughness=.8;
+ }
  if(key==='backRear'){source.color.set('#181a1b');source.map=null}
  // The fused scan carries baked upholstery colors across mechanical boundaries.
  if(mesh.name.startsWith('Zone_')&&['housing','base','backFrame','seatBottom','handle'].includes(key)){
@@ -207,7 +212,7 @@ function partition(mesh,parents){
  }
 }
 function route(name){
- if(name.startsWith('Localized'))return ['back','tilt'];
+ 
  if(name.startsWith('Dossier'))return ['back','tilt'];
  if(name.startsWith('Panneau'))return ['backRear','tilt'];
  if(name.startsWith('Couture'))return ['seams','tilt'];
@@ -233,6 +238,8 @@ async function loadModel(parents){
    node.traverse(m=>{if(m.isMesh)partition(m,parents)});continue;
   }
   const name=node.name.replaceAll('_',' ');
+  // The rebuilt backrest covers the old localized fabric patch.
+  if(name.startsWith('Localized fabric repair'))continue;
   if(name.startsWith('Couture blanche latérale')||name.startsWith('Couture du retour arrière'))continue;
   if(name.startsWith('Dossier galbé')){
    const cover=node.geometry.clone();
@@ -241,7 +248,7 @@ async function loadModel(parents){
    for(let i=0;i<vertices.count;i++){
     const x=vertices.getX(i), y=vertices.getY(i), depth=vertices.getZ(i);
     const rear=-.17-.55*y;
-    const z=depth-.12*Math.max(0,depth-rear);
+    const z=depth-.08*Math.max(0,depth-rear);
     vertices.setZ(i,z);
     const row=Math.round((y+.073)*72/.564);
     if(rows[row]&&Math.abs(y-(-.073+row*.564/72))<.00001)rows[row].push({x,z});
@@ -253,7 +260,7 @@ async function loadModel(parents){
    const side=rows.map((row,i)=>{
     const width=Math.max(...row.map(v=>v.x));
     const depths=row.filter(v=>v.x>width-.0002).map(v=>v.z);
-    const depth=THREE.MathUtils.lerp(Math.min(...depths),Math.max(...depths),.5);
+    const depth=THREE.MathUtils.lerp(Math.min(...depths),Math.max(...depths),.5)-.003;
     return new THREE.Vector3(width+.0005,-.073+i*.564/72,depth);
    });
    // Split the actual upholstery surface at the same mid-depth as the piping.
@@ -298,7 +305,7 @@ async function loadModel(parents){
     const rearFacing=(-normal.z-.55*normal.y)/Math.hypot(1,.55)>.94;
     if(rearFacing)emitPolygon(portions[1],faces[1]);
     else{
-     const [trim,rear]=splitAt(portions[1],-.032);
+     const [trim,rear]=splitAt(portions[1],-.029);
      emitPolygon(trim,faces[2]);emitPolygon(rear,faces[1]);
     }
    }
@@ -322,7 +329,7 @@ async function loadModel(parents){
    const other=side.slice().reverse().map(v=>new THREE.Vector3(-v.x,v.y,v.z));
    const contour=[...side,...across(side.at(-1)),...other];
    const path=new THREE.CatmullRomCurve3(contour,false);
-   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0035,14,false),new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.82}));
+   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0032,14,false),new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.82}));
    addMaterial(piping,'seams');
    parents.tilt.add(piping);
   }

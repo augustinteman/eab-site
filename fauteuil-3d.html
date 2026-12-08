@@ -33,7 +33,7 @@ const $=id=>document.getElementById(id);
 const stage=$('stage'), status=$('status'), loading=$('loading');
 const zones=[
  ['housing','Capot du lest','#24292c'],['base','Pieds et châssis','#171c20'],
- ['back','Coussin du dossier','#293d55'],['backRear','Revêtement arrière','#e5e2dc'],
+ ['back','Coussin du dossier','#293d55'],['backRear','Dos du dossier','#181a1b'],
  ['backFrame','Support métallique du dossier','#171b1f'],['seat','Coussin de l’assise','#293d55'],
  ['seatBottom','Structure sous l’assise','#20292e'],['seams','Coutures et liserés','#f0eee9'],
  ['grip','Mousses des poignées','#293d55'],['handle','Métal des poignées','#22292c'],
@@ -73,7 +73,9 @@ function setView(view){
  camera.position.set(...positions[view]).multiplyScalar(distance);controls.target.set(0,-.035,0);controls.update();
 }
 function addMaterial(mesh,key){
- const source=mesh.material;mesh.material=source.clone();
+ const source=mesh.material.clone();
+ if(key==='backRear'){source.color.set('#181a1b');source.map=null}
+ mesh.material=source;
  const list=zoneMaterials.get(key);
  list.push({material:mesh.material,color:source.color.clone(),map:source.map,metalness:source.metalness,roughness:source.roughness,metalnessMap:source.metalnessMap});
  mesh.castShadow=true;mesh.receiveShadow=true;
@@ -87,6 +89,9 @@ function seatUnderside(y){
 function classify(x,z,y,mat){
  // x=left/right, y=depth (negative toward front), z=height in the original chair.
  const ax=Math.abs(x);
+ // The housing crown rises above its triangular sides, behind the lower backrest.
+ const crownFront=.11+Math.max(0,z+.125)*1.25;
+ if(z>=-.15&&z<-.041&&y>crownFront&&ax<.278)return ['housing','fixed'];
  if(mat.includes('Sangle'))return ['straps','tilt'];
  if(z<-.33||(y>.06&&z<-.145)){
   return [y>.055&&ax<.263&&z>-.462?'housing':'base','fixed'];

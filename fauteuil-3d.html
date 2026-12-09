@@ -28,7 +28,6 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {ConvexGeometry} from 'three/addons/geometries/ConvexGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const $=id=>document.getElementById(id);
 const stage=$('stage'), status=$('status'), loading=$('loading');
@@ -188,32 +187,53 @@ function buildSeatCushion(parent){
  const material=new THREE.MeshStandardMaterial({color:'#293d55',roughness:.79});
  const cushion=new THREE.Mesh(geometry,material);
  cushion.name='Coussin continu de l’assise';addMaterial(cushion,'seat');parent.add(cushion);
- const underlay=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:'#20292e',metalness:.25,roughness:.72}));
- underlay.scale.set(.965,1,.985);underlay.position.set(0,-.013,-.003);
- addMaterial(underlay,'seatBottom');parent.add(underlay);
 }
-// Keep substantial connected surfaces after the scan has been split into assemblies.
-function cleanScanIslands(indices, positions){
- const parent=indices.filter((_,i)=>i%3===0).map((_,i)=>i);
- const root=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i};
- const seen=new Map(),areas=[],totals=new Map();
- const vertex=i=>new THREE.Vector3().fromBufferAttribute(positions,i);
- for(let i=0;i<indices.length;i+=3){
-  const tri=i/3, a=vertex(indices[i]), b=vertex(indices[i+1]), c=vertex(indices[i+2]);
-  areas.push(b.clone().sub(a).cross(c.clone().sub(a)).length()*.5);
-  for(const p of [a,b,c]){
-   const key=[p.x,p.y,p.z].map(n=>Math.round(n*100000)).join(',');
-   if(seen.has(key))parent[root(tri)]=root(seen.get(key));else seen.set(key,tri);
-  }
+// Keep fine scan detail. Reassign only small patches fully surrounded by another assembly.
+function reconnectPatches(faces,position){
+ const vertexKeys=new Map(),edges=new Map();
+ function vertexKey(i){
+  if(!vertexKeys.has(i))vertexKeys.set(i,[position.getX(i),position.getY(i),position.getZ(i)].map(n=>Math.round(n*1e6)).join(','));
+  return vertexKeys.get(i);
  }
- areas.forEach((area,i)=>{const k=root(i);totals.set(k,(totals.get(k)||0)+area)});
- return indices.filter((_,i)=>totals.get(root(Math.floor(i/3)))>=.00075);
+ faces.forEach((face,i)=>{
+  const v=face.indices.map(vertexKey);
+  for(let k=0;k<3;k++){
+   const a=v[k],b=v[(k+1)%3];
+   if(a===b)continue;
+   const edge=a<b?a+'|'+b:b+'|'+a;
+   if(!edges.has(edge))edges.set(edge,[]);
+   edges.get(edge).push(i);
+  }
+ });
+ const neighbors=faces.map(()=>[]),open=new Set();
+ for(const owners of edges.values()){
+  if(owners.length!==2){owners.forEach(i=>open.add(i));continue}
+  const [a,b]=owners;neighbors[a].push(b);neighbors[b].push(a);
+ }
+ const seen=new Set(),changes=[];
+ faces.forEach((face,i)=>{
+  if(seen.has(i))return;
+  const patch=[i],border=new Set();let exposed=false;
+  seen.add(i);
+  for(let k=0;k<patch.length;k++){
+   const j=patch[k];exposed ||= open.has(j);
+   for(const n of neighbors[j]){
+    if(faces[n].id!==face.id){border.add(faces[n].id);continue}
+    if(!seen.has(n)){seen.add(n);patch.push(n)}
+   }
+  }
+  if(!exposed && patch.length<=24 && border.size===1){
+   const [target]=border;
+   if(target.split('|')[1]!==face.id.split('|')[1])changes.push([patch,target]);
+  }
+ });
+ for(const [patch,target] of changes)for(const i of patch)faces[i].id=target;
 }
-function partition(mesh,parents,housingPoints){
+function partition(mesh,parents){
  let geom=mesh.geometry.clone();geom.applyMatrix4(mesh.matrixWorld);
  geom=splitRearBoundary(geom);
  const p=geom.getAttribute('position');const index=geom.index;const count=index?index.count:p.count;
- const buckets=new Map();
+ const buckets=new Map(),faces=[];
  for(let i=0;i<count;i+=3){
   const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
   const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,z=(p.getY(a)+p.getY(b)+p.getY(c))/3,y=-(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
@@ -223,16 +243,14 @@ function partition(mesh,parents,housingPoints){
   const rearJunction=y>-.028 && y<.069 && z>=-.077;
   if(key==='seat'||(insideCushion&&!rearJunction))continue;
   const id=key+'|'+assembly;
-  if(!buckets.has(id))buckets.set(id,[]);buckets.get(id).push(a,b,c);
+  faces.push({id,indices:[a,b,c]});
  }
- for(const [id,rawIndices] of buckets){
-  if(id==='seatBottom|seat')continue;
-  const indices=cleanScanIslands(rawIndices,p);
-  if(!indices.length)continue;
-  if(id==='housing|fixed'){
-   for(const i of new Set(indices))housingPoints.push(new THREE.Vector3().fromBufferAttribute(p,i));
-   continue;
-  }
+ reconnectPatches(faces,p);
+ for(const {id,indices} of faces){
+  if(!buckets.has(id))buckets.set(id,[]);
+  buckets.get(id).push(...indices);
+ }
+ for(const [id,indices] of buckets){
   const [key,assembly]=id.split('|');const g=new THREE.BufferGeometry();
   for(const [name,attr] of Object.entries(geom.attributes))g.setAttribute(name,attr);
   g.setIndex(indices);g.computeBoundingSphere();g.computeBoundingBox();
@@ -259,12 +277,11 @@ async function loadModel(parents){
  }));
  const buf=await new Blob(chunks).arrayBuffer();if(buf.byteLength!==3444820)throw Error('Modèle incomplet');
  const gltf=await new GLTFLoader().parseAsync(buf,'');gltf.scene.updateMatrixWorld(true);
- const housingPoints=[];
  buildSeatCushion(parents.seat);
  const children=[...gltf.scene.children];
  for(const node of children){
   if(node.name.startsWith('tripo_node')||node.name.startsWith('tripo node')){
-   node.traverse(m=>{if(m.isMesh)partition(m,parents,housingPoints)});continue;
+   node.traverse(m=>{if(m.isMesh)partition(m,parents)});continue;
   }
   const name=node.name.replaceAll('_',' ');
   // The rebuilt backrest covers the old localized fabric patch.
@@ -368,10 +385,6 @@ async function loadModel(parents){
   parents[assembly].add(node);
   if(key==='pillow'){pillow=node;pillowOrigin=node.position.clone()}
   if(name.startsWith('Sangle arrière')||name.startsWith('Boucle de coussin'))headStraps.push({node,position:node.position.clone(),scale:node.scale.clone()});
- }
- if(housingPoints.length>=4){
-  const shell=new THREE.Mesh(new ConvexGeometry([...new Map(housingPoints.map(p=>[[p.x,p.y,p.z].map(v=>Math.round(v*100000)).join(','),p])).values()]),new THREE.MeshStandardMaterial({color:'#24292c',roughness:.7,metalness:.26}));
-  addMaterial(shell,'housing');parents.fixed.add(shell);
  }
  // The attachment position is expressed in the original world coordinates of the model.
  if(!pillow||headStraps.length<2)throw Error('Éléments de réglage manquants');

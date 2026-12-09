@@ -33,7 +33,7 @@ const $=id=>document.getElementById(id);
 const stage=$('stage'), status=$('status'), loading=$('loading');
 const zones=[
  ['housing','Capot du lest','#24292c'],['base','Pieds et châssis','#171c20'],
- ['back','Coussin du dossier','#293d55'],['backRear','Dos du dossier','#181a1b'],['backEdge','Retour du dossier','#eeeae4'],
+ ['back','Coussin du dossier','#293d55'],['backRear','Dos du dossier','#181a1b'],
  ['backFrame','Support métallique du dossier','#171b1f'],['seat','Coussin de l’assise','#293d55'],
  ['seatBottom','Structure sous l’assise','#20292e'],['seams','Coutures et liserés','#f0eee9'],
  ['grip','Mousses des poignées','#293d55'],['handle','Métal des poignées','#22292c'],
@@ -78,6 +78,10 @@ function addMaterial(mesh,key){
   source.color.set(zones.find(zone=>zone[0]===key)[2]);
   source.map=null;source.vertexColors=false;source.metalnessMap=null;
   source.metalness=0;source.roughness=.8;
+ }
+ if(key==='seams'){
+  source.color.set('#f0eee9');source.map=null;source.vertexColors=false;
+  source.metalnessMap=null;source.roughnessMap=null;source.metalness=0;source.roughness=.94;
  }
  if(key==='backRear'){source.color.set('#181a1b');source.map=null}
  // The fused scan carries baked upholstery colors across mechanical boundaries.
@@ -158,7 +162,7 @@ function buildSeatCushion(parent){
   [.473,-.204,.190],[.477,-.214,.157],[.478,-.218,.094]
  ];
  const curve=new THREE.CatmullRomCurve3(profile.map(([depth,height,width])=>new THREE.Vector3(width,height,depth)));
- const positions=[],indices=[],rings=96,sides=64;
+ const positions=[],indices=[],underside=[],rings=96,sides=64;
  for(let i=0;i<=rings;i++){
   const t=i/rings,point=curve.getPoint(t),dir=curve.getTangent(t);
   const length=Math.hypot(dir.z,dir.y),ny=dir.z/length,nz=-dir.y/length;
@@ -169,7 +173,8 @@ function buildSeatCushion(parent){
    positions.push(x,point.y+ny*offset,point.z+nz*offset);
    if(i<rings){
     const a=i*sides+k,b=i*sides+(k+1)%sides;
-    indices.push(a,b,a+sides,b,b+sides,a+sides);
+    const surface=k<sides/2?indices:underside;
+    surface.push(a,b,a+sides,b,b+sides,a+sides);
    }
   }
  }
@@ -178,12 +183,16 @@ function buildSeatCushion(parent){
   positions.push(0,p.y,p.z);
   for(let k=0;k<sides;k++){
    const a=i*sides+k,b=i*sides+(k+1)%sides;
-   indices.push(center,i===0?b:a,i===0?a:b);
+   const surface=k<sides/2?indices:underside;
+   surface.push(center,i===0?b:a,i===0?a:b);
   }
  }
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
- geometry.setIndex(indices);geometry.computeVertexNormals();
+ geometry.setIndex(indices.concat(underside));geometry.computeVertexNormals();
+ const bottomGeometry=geometry.clone();bottomGeometry.setIndex(underside);geometry.setIndex(indices);
+ const bottom=new THREE.Mesh(bottomGeometry,new THREE.MeshStandardMaterial({color:'#20292e',metalness:.26,roughness:.69}));
+ bottom.name='Dessous de l’assise';addMaterial(bottom,'seatBottom');parent.add(bottom);
  const material=new THREE.MeshStandardMaterial({color:'#293d55',roughness:.79});
  const cushion=new THREE.Mesh(geometry,material);
  cushion.name='Coussin continu de l’assise';addMaterial(cushion,'seat');parent.add(cushion);
@@ -369,13 +378,13 @@ async function loadModel(parents){
    edgeMaterial.color.set('#eeeae4');
    edgeMaterial.map=null;
    const edgeCover=new THREE.Mesh(surface(faces[2]),edgeMaterial);
-   addMaterial(edgeCover,'backEdge');
+   addMaterial(edgeCover,'back');
    parents.tilt.add(edgeCover);
    const across=point=>[.97,.9,.65,.3,0,-.3,-.65,-.9,-.97].map(f=>new THREE.Vector3(point.x*f,point.y,point.z));
    const other=side.slice().reverse().map(v=>new THREE.Vector3(-v.x,v.y,v.z));
    const contour=[...side,...across(side.at(-1)),...other];
    const path=new THREE.CatmullRomCurve3(contour,false);
-   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0032,14,false),new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.82}));
+   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0022,14,false),new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.82}));
    addMaterial(piping,'seams');
    parents.tilt.add(piping);
   }

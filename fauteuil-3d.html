@@ -374,18 +374,15 @@ async function loadModel(parents){
    const rearCover=new THREE.Mesh(surface(faces[1]),node.material);
    addMaterial(rearCover,'backRear');
    parents.tilt.add(rearCover);
-   const edgeMaterial=node.material.clone();
-   edgeMaterial.color.set('#eeeae4');
-   edgeMaterial.map=null;
-   const edgeCover=new THREE.Mesh(surface(faces[2]),edgeMaterial);
-   addMaterial(edgeCover,'back');
+   const seamMaterial=new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.94,metalness:0});
+   const edgeCover=new THREE.Mesh(surface(faces[2]),seamMaterial);
+   addMaterial(edgeCover,'seams');
    parents.tilt.add(edgeCover);
    const across=point=>[.97,.9,.65,.3,0,-.3,-.65,-.9,-.97].map(f=>new THREE.Vector3(point.x*f,point.y,point.z));
    const other=side.slice().reverse().map(v=>new THREE.Vector3(-v.x,v.y,v.z));
    const contour=[...side,...across(side.at(-1)),...other];
    const path=new THREE.CatmullRomCurve3(contour,false);
-   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0022,14,false),new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.82}));
-   addMaterial(piping,'seams');
+   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0022,14,false),edgeCover.material);
    parents.tilt.add(piping);
   }
   const [key,assembly]=route(name);

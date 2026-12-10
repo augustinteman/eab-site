@@ -7,7 +7,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f0f2f1;color:#233132;font:15px/1.45 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}button:disabled,input:disabled{opacity:.45;cursor:wait}button:focus-visible,input:focus-visible{outline:2px solid #467e7b;outline-offset:3px}header{display:flex;justify-content:space-between;align-items:center;padding:20px clamp(18px,4vw,56px);border-bottom:1px solid #d8e0de}header strong{letter-spacing:.17em;font-size:23px}header small{font-size:12px;color:#607674;letter-spacing:.12em}main{max-width:1540px;margin:auto;padding:clamp(14px,3vw,40px);display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,355px);gap:22px;align-items:start}.view{position:sticky;top:16px;background:#e0e5e3;border:1px solid #cfdbd7;border-radius:24px;overflow:hidden}#stage{position:relative;background:radial-gradient(ellipse at 48% 38%,#f7f8f6,#d3dddb 78%);height:clamp(400px,68vh,820px)}canvas{width:100%;height:100%;display:block;touch-action:none}.heading{position:absolute;top:24px;left:24px;pointer-events:none;max-width:80%}.heading small{letter-spacing:.14em;font-weight:600;color:#57706c}.heading h1{font-size:clamp(25px,3.5vw,44px);line-height:1.04;letter-spacing:-.045em;margin:6px 0;font-weight:550}.status{position:absolute;bottom:14px;left:16px;right:16px;text-align:center;color:#415854;font-size:12px;pointer-events:none}.actions{padding:12px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #cfdbd7;background:#e9eeeb}.actions button,.action{border-radius:30px;border:1px solid #aebfbb;background:#f7f9f7;color:#314d49;padding:9px 14px;font-size:12px;font-weight:600}.actions button.active,.primary{background:#315650!important;color:white!important;border-color:#315650!important}.sidebar{display:flex;flex-direction:column;gap:16px}.panel{background:#fff;border:1px solid #d6dfdb;border-radius:20px;padding:20px}.panel h2{font-size:18px;margin:0 0 5px;font-weight:650;letter-spacing:-.025em}.muted{font-size:12px;color:#657672;margin:0 0 14px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:45px;border-bottom:1px solid #eef1ef}.row:last-child{border-bottom:0}.row label{font-size:13px;font-weight:500}.pick{display:flex;align-items:center;gap:6px}input[type=color]{width:36px;height:30px;border:1px solid #d3ddda;border-radius:8px;padding:2px;background:#fff;cursor:pointer}.swatch{width:20px;height:20px;border-radius:50%;border:1px solid #b9c5c1;padding:0;flex:none}.range{margin:12px 0}.range label{display:flex;justify-content:space-between;font-size:13px;gap:10px}.range input{width:100%;accent-color:#315650;margin:9px 0}.movement{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}.movement button{background:#f2f5f3;border:1px solid #d3dfd9;color:#314d49;border-radius:12px;padding:10px 8px;font-size:12px;font-weight:650}.movement button.active{color:white;background:#315650;border-color:#315650}.footer{font-size:11px;color:#657672;padding:2px 6px}.reset{width:100%;margin-top:14px}output{font-variant-numeric:tabular-nums;color:#4b6760}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#edf1ef;color:#415854;font-size:14px}#loading[hidden]{display:none}@media(max-width:810px){main{grid-template-columns:1fr;gap:14px}.view{position:relative;top:0}#stage{height:clamp(340px,58vh,560px)}.heading{top:17px;left:17px}header{padding:14px 20px}.panel{padding:18px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
-#colors{display:grid;gap:.55rem}#colors select,#hexCode{font:inherit;padding:.6rem;border:1px solid #b5c3c0;border-radius:10px;width:100%}#palette{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#palette button{font-size:.74rem;background:transparent;color:inherit;padding:5px 1px;border:1px solid transparent;border-radius:8px}#palette button::before{content:'';display:block;margin:auto auto 3px;width:24px;height:24px;border-radius:50%;background:var(--swatch);border:1px solid #aeb8b5}#palette button[aria-pressed=true]{border-color:#516867}#freeColor{width:100%;height:34px}body{background:#f3eee6;color:#242126}header{background:#232126;color:#fff;border-bottom:4px solid #ff7900}header small{color:#ffb56f}.view{background:#eee5da;border-color:#d6cabf}#stage{background:radial-gradient(ellipse at 48% 38%,#fffaf3,#ddd4c9)}.heading small{color:#804116}.heading h1{font-weight:780}.range input{accent-color:#bd5000}.actions button.active,.movement button.active{background:#49291a!important;border-color:#49291a!important}.panel{border-color:#e4d8cc} </style>
+#colors{display:grid;gap:.55rem}#colors select,#hexCode{font:inherit;padding:.6rem;border:1px solid #b5c3c0;border-radius:10px;width:100%}#palette{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#palette button{font-size:.74rem;background:transparent;color:inherit;padding:5px 1px;border:1px solid transparent;border-radius:8px}#palette button::before{content:'';display:block;margin:auto auto 3px;width:24px;height:24px;border-radius:50%;background:var(--swatch);border:1px solid #aeb8b5}#palette button[aria-pressed=true]{border-color:#516867}#freeColor{width:100%;height:34px}body{background:#f3eee6;color:#242126}header{background:#232126;color:#fff;border-bottom:4px solid #ff7900}header small{color:#ffb56f}.view{background:#eee5da;border-color:#d6cabf}#stage{background:radial-gradient(ellipse at 48% 38%,#fffaf3,#ddd4c9)}.heading small{color:#804116}.heading h1{font-weight:780}.range input{accent-color:#bd5000}.actions button.active,.movement button.active{background:#49291a!important;border-color:#49291a!important}.panel{border-color:#e4d8cc} .prototype-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}.prototype-list button{text-align:left;border:1px solid #b7b7b7;border-radius:12px;padding:12px 9px;background:#fff;color:#161616;min-height:75px}.prototype-list button strong,.prototype-list button small{display:block}.prototype-list button small{font-size:11px;opacity:.72;margin-top:3px}.prototype-list button[aria-pressed=true]{border:2px solid #ff7900;background:#222;color:white}.prototype-swatches{display:flex;gap:4px;margin:0 0 7px}.prototype-swatches i{width:15px;height:7px;border-radius:2px;border:1px solid #7775}</style>
 </head>
 <body>
 <header><strong>E.L.A.B.</strong><small>CONCEPT PARTENARIAT</small></header>
@@ -17,6 +17,7 @@
 <div class="actions"><button disabled id="front">Vue ¾</button><button disabled id="side">Profil</button><button disabled id="rear">Dos</button><button disabled id="spin">Rotation 360°</button><button disabled id="zoomIn">Zoom +</button><button disabled id="zoomOut">Zoom −</button></div>
 </section>
 <aside class="sidebar">
+<section class="panel prototype-panel"><h2>Choisir un prototype</h2><p class="muted">Quatre propositions de design indépendantes.</p><div id="prototypeList" class="prototype-list"></div></section>
 <section class="panel"><h2>Personnaliser les couleurs</h2><p class="muted">Choisissez une pièce, puis une teinte.</p><div id="colors"></div><button disabled id="restoreColors" class="action reset">Couleurs d’origine</button></section>
 <section class="panel"><h2>Marquage du coussin</h2><div class="range"><label for="logoX">Position horizontale</label><input disabled id="logoX" type="range" min="-100" max="100" value="0"></div><div class="range"><label for="logoY">Hauteur</label><input disabled id="logoY" type="range" min="-100" max="100" value="0"></div><div class="range"><label for="logoSize">Taille</label><input disabled id="logoSize" type="range" min="55" max="100" value="85"></div><button disabled id="logoReset" class="action">Recentrer le marquage</button></section><section class="panel"><h2>Marquage du capot du lest</h2><p class="muted">Utilisez la vue Dos pour ajuster le marquage.</p><div class="range"><label for="capLogoX">Position horizontale</label><input disabled id="capLogoX" type="range" min="-100" max="100" value="0"></div><div class="range"><label for="capLogoY">Hauteur</label><input disabled id="capLogoY" type="range" min="-200" max="300" value="60"></div><div class="range"><label for="capLogoSize">Taille</label><input disabled id="capLogoSize" type="range" min="55" max="180" value="95"></div><button disabled id="capLogoReset" class="action">Recentrer sur le capot</button></section><section class="panel"><h2>Coussin amovible</h2><p class="muted">Ajustez la hauteur sur le dossier et la position sur sa sangle.</p><div class="range"><label for="pillowHeight">Hauteur <output id="heightValue">Position haute</output></label><input disabled id="pillowHeight" type="range" min="0" max="100" value="100"></div><div class="range"><label for="pillowSide">Déplacement latéral <output id="sideValue">Centre</output></label><input disabled id="pillowSide" type="range" min="-100" max="100" value="0"></div><button disabled class="action" id="restorePillow">Position d’origine</button></section>
 <section class="panel"><h2>Le fauteuil en mouvement</h2><p class="muted">Démonstrations 3D du fonctionnement de l’inclinaison globale et de la mobilité latérale de l’assise.</p><div class="movement"><button disabled id="demoTilt">Inclinaison</button><button disabled id="demoSeat">Mobilité</button></div><div class="range"><label for="tilt">Inclinaison <output id="tiltValue">0°</output></label><input disabled id="tilt" type="range" min="0" max="120" value="0"></div><div class="range"><label for="seat">Pivot de l’assise <output id="seatValue">Centre</output></label><input disabled id="seat" type="range" min="-100" max="100" value="0"></div><button disabled class="action reset" id="stop">Arrêter / position initiale</button></section>
@@ -73,7 +74,7 @@ function setView(view){
  const distance=stage.clientWidth/stage.clientHeight<.83?1.16:1;
  camera.position.set(...positions[view]).multiplyScalar(distance);controls.target.set(0,-.035,0);controls.update();
 }
-const editionParts={housing:[],grip:[]};
+const editionParts={housing:[],grip:[],backEdge:[],seatEdge:[]};
 function addMaterial(mesh,key){
  if(editionParts[key])editionParts[key].push(mesh);
  const source=mesh.material.clone();
@@ -514,6 +515,36 @@ async function loadModel(parents){
  // The attachment position is expressed in the original world coordinates of the model.
  if(!pillow||headStraps.length<2)throw Error('Éléments de réglage manquants');
 }
+const prototypes=[["Signature","Noir et orange",0,{}],["Energy","Orange dominant",0,{"back":"#ce4f00","seat":"#ce4f00","backEdge":"#202024","seatEdge":"#202024","pillow":"#222225","seams":"#ffffff","grip":"#303034"}],["Urban","Graphite et bandes obliques",1,{"back":"#393c40","seat":"#393c40","backEdge":"#ff7900","seatEdge":"#ff7900","housing":"#19191b","seams":"#b8b8b8"}],["Studio","Ivoire, noir et orange",2,{"back":"#e3dfd7","seat":"#e3dfd7","backEdge":"#ff7900","seatEdge":"#ff7900","backRear":"#202024","pillow":"#222225","housing":"#252525","seams":"#353535"}]];
+let activePrototype=0;
+const patternStyle={value:prototypes[0][2]};
+function installPrototypePatterns(){
+ for(const key of ['backEdge','seatEdge'])for(const mesh of editionParts[key]){
+  const m=mesh.material;
+  m.customProgramCacheKey=()=> 'prototype-edge-'+key;
+  m.onBeforeCompile=shader=>{
+   shader.uniforms.designMode=patternStyle;
+   shader.vertexShader='varying vec3 designPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ndesignPos=position;');
+   shader.fragmentShader='varying vec3 designPos; uniform float designMode;\n'+shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat p=(designPos.y ); '+(key==='seatEdge'?'p=designPos.z;':'')+' float diagonal=p+abs(designPos.x)*0.45; float band=step(0.52,fract(diagonal*38.0)); float group=step(0.36,fract(p*7.0+0.2)); float mask=1.0; if(designMode>0.5 && designMode<1.5)mask=band*group; else if(designMode>1.5 && designMode<2.5)mask=step(0.72,fract(diagonal*24.0))*step(0.65,fract(p*3.0+0.13)); else if(designMode>2.5)mask=step(0.24,fract(diagonal*18.0)); if(designMode>0.5){vec3 stripe=diffuseColor.rgb; vec3 dark=vec3(0.012); '+(key==='seatEdge'?'':'')+' if(designMode>2.5)dark=vec3(0.5,0.42,0.0); diffuseColor.rgb=mix(dark,stripe,mask);}');
+  };m.needsUpdate=true;
+ }
+}
+function selectPrototype(i){
+ activePrototype=i;patternStyle.value=prototypes[i][2];
+ restoreColors();
+ for(const [key,hex] of Object.entries(prototypes[i][3])){chosen[key]=hex;setColor(key,hex)}
+ for(const btn of $('prototypeList').children)btn.setAttribute('aria-pressed',String(Number(btn.dataset.index)===i));
+ $('piece').onchange();
+}
+function buildPrototypes(){
+ prototypes.forEach(([name,desc,mode,colors],i)=>{
+  const button=document.createElement('button');button.type='button';button.disabled=true;button.dataset.index=i;button.setAttribute('aria-pressed',String(i===0));
+  const palette=['back','backEdge','housing'].map(k=>colors[k]||zones.find(z=>z[0]===k)[2]);
+  button.innerHTML='<span class="prototype-swatches">'+palette.map(color=>'<i style="background:'+color+'"></i>').join('')+'</span><strong>'+name+'</strong><small>'+desc+'</small>';
+  button.onclick=()=>selectPrototype(i);$('prototypeList').append(button);
+ });
+}
+
 function installPrint(){
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
  const ctx=canvas.getContext('2d');ctx.textAlign='center';ctx.textBaseline='middle';
@@ -638,17 +669,17 @@ function bind(){
  $('spin').onclick=()=>{spin=!spin;controls.autoRotate=spin;controls.autoRotateSpeed=.8;$('spin').classList.toggle('active',spin)};
  $('zoomIn').onclick=()=>{camera.position.sub(controls.target).multiplyScalar(.85).add(controls.target);controls.update()};
  $('zoomOut').onclick=()=>{camera.position.sub(controls.target).multiplyScalar(1.15).add(controls.target);controls.update()};
- $('restoreColors').onclick=()=>{restoreColors();$('piece').onchange()};
+ $('restoreColors').onclick=()=>{selectPrototype(activePrototype)};
  $('pillowHeight').oninput=setPillow;$('pillowSide').oninput=setPillow;
  $('restorePillow').onclick=()=>{$('pillowHeight').value=100;$('pillowSide').value=0;setPillow()};
  $('demoTilt').onclick=()=>startDemo('tilt');$('demoSeat').onclick=()=>startDemo('seat');
  for(const id of ['tilt','seat'])$(id).oninput=()=>{endDemo();applyPose(Number($('tilt').value),Number($('seat').value))};
  $('stop').onclick=()=>{endDemo();applyPose(0,0)};
 }
-buildColors();bind();
+buildColors();buildPrototypes();bind();
 try{
  const {tiltContent,seatContent}=setup();await loadModel({fixed:scene,tilt:tiltContent,seat:seatContent});
- installPrint();ready=true;loading.hidden=true;status.textContent='Glissez pour pivoter · Molette ou pincement pour zoomer';document.querySelectorAll('button,input').forEach(n=>n.disabled=false);applyPose(0,0);requestAnimationFrame(frame);
+ installPrint();installPrototypePatterns();selectPrototype(0);ready=true;loading.hidden=true;status.textContent='Glissez pour pivoter · Molette ou pincement pour zoomer';document.querySelectorAll('button,input').forEach(n=>n.disabled=false);applyPose(0,0);requestAnimationFrame(frame);
 }catch(error){loading.textContent='Impossible de charger le fauteuil. Rechargez la page.';console.error(error)}
 </script>
 </body>

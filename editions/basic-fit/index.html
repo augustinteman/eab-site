@@ -74,7 +74,7 @@ function setView(view){
  const distance=stage.clientWidth/stage.clientHeight<.83?1.16:1;
  camera.position.set(...positions[view]).multiplyScalar(distance);controls.target.set(0,-.035,0);controls.update();
 }
-const editionParts={housing:[],grip:[],backEdge:[],seatEdge:[]};
+const editionParts={housing:[],grip:[],backEdge:[],seatEdge:[],back:[],seat:[]};
 function addMaterial(mesh,key){
  if(editionParts[key])editionParts[key].push(mesh);
  const source=mesh.material.clone();
@@ -515,17 +515,26 @@ async function loadModel(parents){
  // The attachment position is expressed in the original world coordinates of the model.
  if(!pillow||headStraps.length<2)throw Error('Éléments de réglage manquants');
 }
-const prototypes=[["Signature","Noir et orange",0,{}],["Energy","Orange dominant",0,{"back":"#ce4f00","seat":"#ce4f00","backEdge":"#202024","seatEdge":"#202024","pillow":"#222225","seams":"#ffffff","grip":"#303034"}],["Urban","Graphite et bandes obliques",1,{"back":"#393c40","seat":"#393c40","backEdge":"#ff7900","seatEdge":"#ff7900","housing":"#19191b","seams":"#b8b8b8"}],["Studio","Ivoire, noir et orange",2,{"back":"#e3dfd7","seat":"#e3dfd7","backEdge":"#ff7900","seatEdge":"#ff7900","backRear":"#202024","pillow":"#222225","housing":"#252525","seams":"#353535"}]];
+const prototypes=[["Signature","Noir et orange",0,{}],["Pulse","Courbes orange, esprit mouvement",4,{"back":"#29282c","seat":"#29282c","backEdge":"#ff7900","seatEdge":"#ff7900","seams":"#ff7900","housing":"#303034"}],["Club 24","Bicolore, épaules orange et assise noire",5,{"back":"#f36c00","seat":"#242424","backEdge":"#242424","seatEdge":"#ff7900","pillow":"#242424","housing":"#262626","seams":"#242424"}],["Everyday","Charbon et lignes douces ton sur ton",6,{"back":"#343434","seat":"#343434","backEdge":"#363636","seatEdge":"#363636","housing":"#222222","seams":"#ff7900","pillow":"#222222"}]];
 let activePrototype=0;
 const patternStyle={value:prototypes[0][2]};
 function installPrototypePatterns(){
- for(const key of ['backEdge','seatEdge'])for(const mesh of editionParts[key]){
+ for(const key of ['backEdge','seatEdge','back','seat'])for(const mesh of editionParts[key]){
   const m=mesh.material;
-  m.customProgramCacheKey=()=> 'prototype-edge-'+key;
+  const isSeat=key==='seat'||key==='seatEdge',isEdge=key.endsWith('Edge');
+  m.customProgramCacheKey=()=> 'prototype-graphics-v2-'+key;
   m.onBeforeCompile=shader=>{
    shader.uniforms.designMode=patternStyle;
    shader.vertexShader='varying vec3 designPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ndesignPos=position;');
-   shader.fragmentShader='varying vec3 designPos; uniform float designMode;\n'+shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat p=(designPos.y ); '+(key==='seatEdge'?'p=designPos.z;':'')+' float diagonal=p+abs(designPos.x)*0.45; float band=step(0.52,fract(diagonal*38.0)); float group=step(0.36,fract(p*7.0+0.2)); float mask=1.0; if(designMode>0.5 && designMode<1.5)mask=band*group; else if(designMode>1.5 && designMode<2.5)mask=step(0.72,fract(diagonal*24.0))*step(0.65,fract(p*3.0+0.13)); else if(designMode>2.5)mask=step(0.24,fract(diagonal*18.0)); if(designMode>0.5){vec3 stripe=diffuseColor.rgb; vec3 dark=vec3(0.012); '+(key==='seatEdge'?'':'')+' if(designMode>2.5)dark=vec3(0.5,0.42,0.0); diffuseColor.rgb=mix(dark,stripe,mask);}');
+   shader.fragmentShader='varying vec3 designPos; uniform float designMode;\n'+shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n'+
+    'float p='+ (isSeat?'designPos.z':'designPos.y') +';float x=designPos.x;float ax=abs(x); float diagonal=p+ax*0.45;float t=clamp((p+'+(isSeat?'0.063':'0.073')+')/'+(isSeat?'0.541':'0.564')+',0.0,1.0);vec3 ink=vec3(1.0,.191,0.0);vec3 charcoal=vec3(.012);float mode=designMode;float mask=0.0;'+
+    "if(mode>0.5 && mode<3.5){float band=step(0.52,fract(diagonal*38.0));float group=step(0.36,fract(p*7.0+0.2));float oldMask=1.0;if(mode<1.5)oldMask=band*group;else if(mode<2.5)oldMask=step(0.72,fract(diagonal*24.0))*step(0.65,fract(p*3.0+0.13));else oldMask=step(0.24,fract(diagonal*18.0));"+
+    (isEdge?'diffuseColor.rgb=mix(mode>2.5?vec3(.5,.42,0.0):charcoal,diffuseColor.rgb,oldMask);':'')+'}'+
+    (isEdge?
+      'if(mode>3.5&&mode<4.5){mask=smoothstep(.12,.15,t)*(1.0-smoothstep(.78,.82,t));diffuseColor.rgb=mix(charcoal,ink,mask);}else if(mode>4.5&&mode<5.5){mask=1.0-smoothstep(.25,.28,t);diffuseColor.rgb=mix(diffuseColor.rgb,ink,mask);}else if(mode>5.5&&mode<6.5){mask=1.0-smoothstep(.017,.023,abs(t-.84));diffuseColor.rgb=mix(diffuseColor.rgb,ink,mask);}else if(mode>6.5&&mode<7.5){float d=t+x*1.6;mask=step(.49,d)*step(d,.72)*step(.42,fract(d*20.0));diffuseColor.rgb=mix(charcoal,ink,mask);}else if(mode>7.5&&mode<8.5){mask=step(.91,fract(diagonal*32.0))*step(.68,t);diffuseColor.rgb=mix(diffuseColor.rgb,ink,mask);}else if(mode>8.5){mask=step(.15,t)*step(t,.67);diffuseColor.rgb=mix(charcoal,ink,mask);}'
+      :
+      'if(mode>3.5&&mode<4.5){float arc=0.11+0.058*sin(t*3.14159);mask=smoothstep(arc-.006,arc+.004,ax)*(1.0-smoothstep(arc+.019,arc+.025,ax));diffuseColor.rgb=mix(diffuseColor.rgb,ink,mask*.94);}else if(mode>4.5&&mode<5.5){float split=.60+.13*cos(x*10.0);mask=smoothstep(split-.008,split+.008,t);diffuseColor.rgb=mix(charcoal,ink,mask);if(t>.88)diffuseColor.rgb=mix(diffuseColor.rgb,ink,.5);}else if(mode>5.5&&mode<6.5){float arc=.12+.05*cos(t*3.14159);float d=abs(ax-arc);mask=1.0-smoothstep(.002,.006,d);diffuseColor.rgb=mix(diffuseColor.rgb,ink,mask*.88);float line=1.0-smoothstep(.002,.005,abs(ax-arc-.024));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11),line*.65);}else if(mode>6.5&&mode<7.5){float d=t+x*2.7;float band=step(.42,d)*step(d,.66);float slash=step(.36,fract(d*16.0));mask=band*slash*step(.035,x);diffuseColor.rgb=mix(diffuseColor.rgb,ink,mask);float panel=step(.11,x)*step(.15,d)*step(d,.88);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05),panel*(1.0-mask));}else if(mode>7.5&&mode<8.5){float weave=step(.5,fract(x*115.0+floor(p*115.0)*.5))*step(.5,fract(p*115.0));float side=smoothstep(.12,.15,ax);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.025+weave*.027),side*.85);float seam=1.0-smoothstep(.002,.006,abs(ax-.116));diffuseColor.rgb=mix(diffuseColor.rgb,ink,seam*step(.15,t)*step(t,.85));}else if(mode>8.5){float d=t+ax*2.2;mask=step(.36,d)*step(d,.55)*step(.07,ax);float second=step(.62,d)*step(d,.66)*step(.07,ax);diffuseColor.rgb=mix(diffuseColor.rgb,ink,max(mask,second));}'
+    ));
   };m.needsUpdate=true;
  }
 }

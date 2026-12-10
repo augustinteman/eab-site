@@ -281,6 +281,7 @@ function partition(mesh,parents){
 function buildSeatMechanism(parents){
  const moving=parents.seat;
  const steel=new THREE.MeshStandardMaterial({color:'#171b1f',metalness:.65,roughness:.38});
+ const inox=new THREE.MeshStandardMaterial({color:'#b8b9b6',metalness:.8,roughness:.38});
  function metal(geometry,parent,name,pos,material=steel){
   const m=new THREE.Mesh(geometry,material);m.name=name;m.position.copy(pos);
   addMaterial(m,'backFrame');parent.add(m);return m;
@@ -308,22 +309,65 @@ function buildSeatMechanism(parents){
  for(const x of [-.067,.067]){
   beam(v(x,-.17,-.04),v(x,crossY,crossZ),.022,.017,moving,'Renfort longitudinal');
  }
- // Central carriage and overlapping mounting plates. All exposed metal shares one finish.
- const plate=metal(new THREE.BoxGeometry(.265,.013,.105),moving,'Platine transversale du mécanisme',v(0,-.183,.095));
- const slider=metal(new THREE.BoxGeometry(.205,.018,.07),moving,'Chariot de mobilité',v(0,-.204,.095));
- const bearing=metal(new THREE.CylinderGeometry(.062,.062,.025,40),moving,'Palier circulaire',v(0,-.165,.095));
- for(const x of [-.107,.107]){
-  metal(new THREE.BoxGeometry(.03,.024,.094),moving,'Guidage latéral',v(x,-.202,.095));
+ // The reference has a broad silver transverse slider, a rotating disk and
+ // a fixed-looking double U cradle beneath the moving seat assembly.
+ function box(w,h,d,x,y,z,name,material=steel){
+  return metal(new THREE.BoxGeometry(w,h,d),moving,name,v(x,y,z),material);
  }
- // Two folded support arms link the carriage to the tilting chassis.
- for(const x of [-.073,.073]){
-  const a=v(x,-.209,.09),b=v(x,-.273,.055),d=v(x,-.306,-.04);
-  beam(a,b,.036,.027,moving,'Montant du mécanisme');
-  beam(b,d,.036,.027,moving,'Retour du montant métallique');
+ function bolt(x,y,z,name='Vis de fixation'){
+  return metal(new THREE.CylinderGeometry(.0048,.0048,.004,16),moving,name,v(x,y,z),inox);
  }
- for(const x of [-.105,-.036,.036,.105]){
-  const screw=metal(new THREE.CylinderGeometry(.005,.005,.004,12),moving,'Vis de platine',v(x,-.192,.134));
+ const z=.095;
+ box(.19,.012,.17,0,-.165,z,'Platine de fixation du pivot',inox);
+ metal(new THREE.CylinderGeometry(.079,.079,.014,64),moving,'Disque circulaire du pivot',v(0,-.179,z),inox);
+ metal(new THREE.CylinderGeometry(.05,.05,.009,48),moving,'Flasque du pivot',v(0,-.19,z),inox);
+ box(.37,.022,.05,0,-.197,z,'Corps de la glissière transversale',inox);
+ box(.37,.009,.012,0,-.21,z-.023,'Rail inférieur',inox);
+ box(.365,.009,.012,0,-.21,z+.023,'Rail supérieur',inox);
+ box(.34,.006,.014,0,-.215,z,'Crémaillère métallique',steel);
+ for(let i=0;i<55;i++){
+  box(.0024,.003,.012,-.163+i*.006,-.219,z,'Dent de la crémaillère',inox);
  }
+ for(const x of [-.186,.186]){
+  box(.012,.026,.057,x,-.199,z,'Butée du rail',steel);
+ }
+ box(.255,.012,.098,-.018,-.226,z,'Platine frontale du chariot',inox);
+ box(.23,.012,.027,-.018,-.241,z-.035,'Contre-plaque de guidage',inox);
+ for(const x of [-.124,-.082,-.035,.015,.06,.098]){
+  for(const dz of [-.036,.036])bolt(x,-.234,z+dz);
+ }
+ // Continuous folded U-shaped supports: rounded bends, flat rectangular
+ // steel sections and visibly open upper ends, as on the prototype.
+ const path=[
+  v(0,-.231,.12),v(0,-.26,.12),v(0,-.303,.12),v(0,-.324,.104),
+  v(0,-.332,.079),v(0,-.331,.034),v(0,-.318,.002),v(0,-.287,-.045),v(0,-.265,-.067)
+ ];
+ for(const x of [-.076,.076]){
+  const curve=new THREE.CatmullRomCurve3(path.map(p=>v(x,p.y,p.z)),false,'centripetal');
+  const sections=48,positions=[],indices=[];
+  for(let i=0;i<=sections;i++){
+   const p=curve.getPointAt(i/sections),t=curve.getTangentAt(i/sections);
+   const n=v(0,-t.z,t.y).normalize();
+   for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+    const q=p.clone().add(v(a*.018,0,0)).addScaledVector(n,b*.012);
+    positions.push(q.x,q.y,q.z);
+   }
+   if(i<sections)for(let k=0;k<4;k++){
+    const a=4*i+k,b=4*i+(k+1)%4;indices.push(a,b,a+4,b,b+4,a+4);
+   }
+  }
+  // Leave the upper end open and close only the return end.
+  const e=4*sections;indices.push(e,e+1,e+2,e,e+2,e+3);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const arm=metal(geo,moving,'Support métallique en U',v(0,0,0));
+  arm.material.side=THREE.DoubleSide;
+  box(.027,.005,.017,x,-.238,.12,'Fond du profilé',steel);
+  bolt(x,-.239,.12,'Boulon du support');
+ }
+ box(.122,.012,.091,0,-.305,.047,'Capot central entre les supports',steel);
+ for(const x of [-.16,0,.16])bolt(x,-.157,crossZ,'Fixation de la traverse');
 }
 function buildBackRails(parent){
  const material=new THREE.MeshStandardMaterial({color:'#171b1f',metalness:.65,roughness:.4});

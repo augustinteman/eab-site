@@ -35,8 +35,8 @@ const zones=[
  ['backEdge','Bordure du dossier','#293d55'],['seatEdge','Bordure de l’assise','#293d55'],
  ['housing','Capot du lest','#24292c'],['base','Pieds et châssis','#171c20'],
  ['back','Coussin du dossier','#293d55'],['backRear','Dos du dossier','#181a1b'],
- ['backFrame','Support métallique du dossier','#171b1f'],['seat','Coussin de l’assise','#293d55'],
- ['seatBottom','Structure sous l’assise','#20292e'],['seams','Coutures et liserés','#f0eee9'],
+ ['backFrame','Mécanisme métallique et barres du dossier','#171b1f'],['seat','Coussin de l’assise','#293d55'],
+ ['seatBottom','Dessous de l’assise (revêtement)','#20292e'],['seams','Coutures et liserés','#f0eee9'],
  ['grip','Mousses des poignées','#293d55'],['handle','Métal des poignées','#22292c'],
  ['straps','Sangles','#737d87'],['pillow','Petit coussin Therapy','#293d55'],
  ['hardware','Boucles et fixations','#353c42'],['remote','Télécommande et câble','#24292d']
@@ -89,7 +89,7 @@ function addMaterial(mesh,key){
  if(mesh.name.startsWith('Zone_')&&['housing','base','backFrame','seatBottom','handle'].includes(key)){
   source.color.set(zones.find(z=>z[0]===key)[2]);
   source.map=null;source.metalnessMap=null;source.roughnessMap=null;source.vertexColors=false;
-  source.metalness=.26;source.roughness=.69;
+  source.metalness=key==='backFrame'?.55:.26;source.roughness=key==='backFrame'?.43:.69;
  }
  mesh.material=source;
  const list=zoneMaterials.get(key);
@@ -120,7 +120,7 @@ function classify(x,z,y,mat){
  if(y<.065&&z>-.29){
   const lower=seatUnderside(y);
   if(ax<.228&&z>lower&&z<.028)return ['seat','seat'];
-  return ['seatBottom','seat'];
+  return ['backFrame','seat'];
  }
  return ['backFrame','tilt'];
 }
@@ -268,6 +268,21 @@ function partition(mesh,parents){
   const part=new THREE.Mesh(g,mesh.material);part.name='Zone_'+id;addMaterial(part,key);parents[assembly].add(part);
  }
 }
+// Two satin steel rails follow the backrest slope and share the mechanism finish.
+function buildBackRails(parent){
+ const material=new THREE.MeshStandardMaterial({color:'#171b1f',metalness:.65,roughness:.4});
+ for(const side of [-1,1]){
+  const x=side*.137;
+  const start=new THREE.Vector3(x,-.063,-.192+.55*.063);
+  const end=new THREE.Vector3(x,.465,-.192-.55*.465);
+  const axis=end.clone().sub(start);
+  const rail=new THREE.Mesh(new THREE.CapsuleGeometry(.012,axis.length()-.024,6,12),material);
+  rail.name='Barre métallique du dossier '+(side<0?'gauche':'droite');
+  rail.position.copy(start).add(end).multiplyScalar(.5);
+  rail.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
+  addMaterial(rail,'backFrame');parent.add(rail);
+ }
+}
 function route(name){
  
  if(name.startsWith('Dossier'))return ['back','tilt'];
@@ -289,6 +304,7 @@ async function loadModel(parents){
  const buf=await new Blob(chunks).arrayBuffer();if(buf.byteLength!==3444820)throw Error('Modèle incomplet');
  const gltf=await new GLTFLoader().parseAsync(buf,'');gltf.scene.updateMatrixWorld(true);
  buildSeatCushion(parents.seat);
+ buildBackRails(parents.tilt);
  const children=[...gltf.scene.children];
  for(const node of children){
   if(node.name.startsWith('tripo_node')||node.name.startsWith('tripo node')){

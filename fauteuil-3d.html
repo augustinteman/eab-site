@@ -89,7 +89,7 @@ function addMaterial(mesh,key){
  if(mesh.name.startsWith('Zone_')&&['housing','base','backFrame','seatBottom','handle'].includes(key)){
   source.color.set(zones.find(z=>z[0]===key)[2]);
   source.map=null;source.metalnessMap=null;source.roughnessMap=null;source.vertexColors=false;
-  source.metalness=key==='backFrame'?.55:.26;source.roughness=key==='backFrame'?.43:.69;
+  source.metalness=key==='backFrame'?.55:key==='seatBottom'?0:.26;source.roughness=key==='backFrame'?.43:key==='seatBottom'?.79:.69;
  }
  mesh.material=source;
  const list=zoneMaterials.get(key);
@@ -113,6 +113,10 @@ function classify(x,z,y,mat){
   return [y>.055&&ax<.263&&z>-.462?'housing':'base','fixed'];
  }
  if(mat.includes('uniform navy upholstery')&&y<-.045&&z>seatUnderside(y)&&z<.065&&ax<.24)return ['seat','seat'];
+ // The original scan has two distinct layers below the cushion: the thin
+ // molded seat shell follows its curved profile; the deeper linkage is metal.
+ const shellFloor=seatUnderside(y);
+ if(!mat.includes('Rear steel')&&y>=-.505&&y<.065&&ax<.24&&z>=shellFloor-.035&&z<=shellFloor+.020)return ['seatBottom','seat'];
  if(mat.includes('Rear steel')&&y>-.025)return ['backFrame','tilt'];
  if(y>-.02&&z>-.088)return ['backFrame','tilt'];
  if(y>.045&&z>=-.145)return ['backFrame','tilt'];
@@ -255,7 +259,7 @@ function partition(mesh,parents){
   // Replace the scan's upholstery, including the rear lip previously assigned to the frame.
   const insideCushion=Math.abs(x)<.231 && y<.069 && z>seatUnderside(y)-.016 && z<.032;
   const rearJunction=y>-.028 && y<.069 && z>=-.077;
-  if(key==='seat'||(insideCushion&&!rearJunction))continue;
+  if(key==='seat'||(insideCushion&&!rearJunction&&key!=='seatBottom'))continue;
   const id=key+'|'+assembly;
   faces.push({id,indices:[a,b,c]});
  }

@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E.L.A.B. × Fitness Park — Concept 3D</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f2f1;color:#233132;font:15px/1.45 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}button:disabled,input:disabled{opacity:.45;cursor:wait}button:focus-visible,input:focus-visible{outline:2px solid #467e7b;outline-offset:3px}header{display:flex;justify-content:space-between;align-items:center;padding:20px clamp(18px,4vw,56px);border-bottom:1px solid #d8e0de}header strong{letter-spacing:.17em;font-size:23px}header small{font-size:12px;color:#607674;letter-spacing:.12em}main{max-width:1540px;margin:auto;padding:clamp(14px,3vw,40px);display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,355px);gap:22px;align-items:start}.view{position:sticky;top:16px;background:#e0e5e3;border:1px solid #cfdbd7;border-radius:24px;overflow:hidden}#stage{position:relative;background:radial-gradient(ellipse at 48% 38%,#f7f8f6,#d3dddb 78%);height:clamp(400px,68vh,820px)}canvas{width:100%;height:100%;display:block;touch-action:none}.heading{position:absolute;top:24px;left:24px;pointer-events:none;max-width:80%}.heading small{letter-spacing:.14em;font-weight:600;color:#57706c}.heading h1{font-size:clamp(25px,3.5vw,44px);line-height:1.04;letter-spacing:-.045em;margin:6px 0;font-weight:550}.status{position:absolute;bottom:14px;left:16px;right:16px;text-align:center;color:#415854;font-size:12px;pointer-events:none}.actions{padding:12px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #cfdbd7;background:#e9eeeb}.actions button,.action{border-radius:30px;border:1px solid #aebfbb;background:#f7f9f7;color:#314d49;padding:9px 14px;font-size:12px;font-weight:600}.actions button.active,.primary{background:#315650!important;color:white!important;border-color:#315650!important}.sidebar{display:flex;flex-direction:column;gap:16px}.panel{background:#fff;border:1px solid #d6dfdb;border-radius:20px;padding:20px}.panel h2{font-size:18px;margin:0 0 5px;font-weight:650;letter-spacing:-.025em}.muted{font-size:12px;color:#657672;margin:0 0 14px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:45px;border-bottom:1px solid #eef1ef}.row:last-child{border-bottom:0}.row label{font-size:13px;font-weight:500}.pick{display:flex;align-items:center;gap:6px}input[type=color]{width:36px;height:30px;border:1px solid #d3ddda;border-radius:8px;padding:2px;background:#fff;cursor:pointer}.swatch{width:20px;height:20px;border-radius:50%;border:1px solid #b9c5c1;padding:0;flex:none}.range{margin:12px 0}.range label{display:flex;justify-content:space-between;font-size:13px;gap:10px}.range input{width:100%;accent-color:#315650;margin:9px 0}.movement{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}.movement button{background:#f2f5f3;border:1px solid #d3dfd9;color:#314d49;border-radius:12px;padding:10px 8px;font-size:12px;font-weight:650}.movement button.active{color:white;background:#315650;border-color:#315650}.footer{font-size:11px;color:#657672;padding:2px 6px}.reset{width:100%;margin-top:14px}output{font-variant-numeric:tabular-nums;color:#4b6760}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#edf1ef;color:#415854;font-size:14px}#loading[hidden]{display:none}@media(max-width:810px){main{grid-template-columns:1fr;gap:14px}.view{position:relative;top:0}#stage{height:clamp(340px,58vh,560px)}.heading{top:17px;left:17px}header{padding:14px 20px}.panel{padding:18px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+#colors{display:grid;gap:.55rem}#colors select,#hexCode{font:inherit;padding:.6rem;border:1px solid #b5c3c0;border-radius:10px;width:100%}#palette{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#palette button{font-size:.74rem;background:transparent;color:inherit;padding:5px 1px;border:1px solid transparent;border-radius:8px}#palette button::before{content:'';display:block;margin:auto auto 3px;width:24px;height:24px;border-radius:50%;background:var(--swatch);border:1px solid #aeb8b5}#palette button[aria-pressed=true]{border-color:#516867}#freeColor{width:100%;height:34px}body{background:#ededeb;color:#242126}header{background:#151515;color:#fff;border-bottom:4px solid #f5e500}header small{color:#f5e500}.view{background:#e3e3df;border-color:#c6c6c0}#stage{background:radial-gradient(ellipse at 48% 38%,#fafaf6,#d3d3cc)}.heading small{color:#5d5700}.heading h1{font-weight:780}.range input{accent-color:#a89b00}.actions button.active,.movement button.active{background:#242424!important;border-color:#242424!important}.panel{border-color:#d6d6cf} </style>
+</head>
+<body>
+<header><strong>E.L.A.B.</strong><small>CONCEPT PARTENARIAT</small></header>
+<main>
+<section class="view" aria-label="Visionneuse 3D">
+<div id="stage"><div class="heading"><small>E.L.A.B. THERAPY</small><h1>Édition Fitness Park</h1></div><div id="loading" role="status">Chargement du fauteuil…</div><div class="status" id="status" aria-live="polite"> </div></div>
+<div class="actions"><button disabled id="front">Vue ¾</button><button disabled id="side">Profil</button><button disabled id="rear">Dos</button><button disabled id="spin">Rotation 360°</button><button disabled id="zoomIn">Zoom +</button><button disabled id="zoomOut">Zoom −</button></div>
+</section>
+<aside class="sidebar">
+<section class="panel"><h2>Personnaliser les couleurs</h2><p class="muted">Choisissez une pièce, puis une teinte.</p><div id="colors"></div><button disabled id="restoreColors" class="action reset">Couleurs d’origine</button></section>
+<section class="panel"><h2>Marquage du coussin</h2><div class="range"><label for="logoX">Position horizontale</label><input disabled id="logoX" type="range" min="-100" max="100" value="0"></div><div class="range"><label for="logoY">Hauteur</label><input disabled id="logoY" type="range" min="-100" max="100" value="0"></div><div class="range"><label for="logoSize">Taille</label><input disabled id="logoSize" type="range" min="55" max="100" value="85"></div><button disabled id="logoReset" class="action">Recentrer le marquage</button></section><section class="panel"><h2>Marquage du capot du lest</h2><p class="muted">Utilisez la vue Dos pour ajuster le marquage.</p><div class="range"><label for="capLogoX">Position horizontale</label><input disabled id="capLogoX" type="range" min="-100" max="100" value="0"></div><div class="range"><label for="capLogoY">Hauteur</label><input disabled id="capLogoY" type="range" min="-200" max="300" value="60"></div><div class="range"><label for="capLogoSize">Taille</label><input disabled id="capLogoSize" type="range" min="55" max="180" value="95"></div><button disabled id="capLogoReset" class="action">Recentrer sur le capot</button></section><section class="panel"><h2>Coussin amovible</h2><p class="muted">Ajustez la hauteur sur le dossier et la position sur sa sangle.</p><div class="range"><label for="pillowHeight">Hauteur <output id="heightValue">Position haute</output></label><input disabled id="pillowHeight" type="range" min="0" max="100" value="100"></div><div class="range"><label for="pillowSide">Déplacement latéral <output id="sideValue">Centre</output></label><input disabled id="pillowSide" type="range" min="-100" max="100" value="0"></div><button disabled class="action" id="restorePillow">Position d’origine</button></section>
+<section class="panel"><h2>Le fauteuil en mouvement</h2><p class="muted">Démonstrations 3D du fonctionnement de l’inclinaison globale et de la mobilité latérale de l’assise.</p><div class="movement"><button disabled id="demoTilt">Inclinaison</button><button disabled id="demoSeat">Mobilité</button></div><div class="range"><label for="tilt">Inclinaison <output id="tiltValue">0°</output></label><input disabled id="tilt" type="range" min="0" max="120" value="0"></div><div class="range"><label for="seat">Pivot de l’assise <output id="seatValue">Centre</output></label><input disabled id="seat" type="range" min="-100" max="100" value="0"></div><button disabled class="action reset" id="stop">Arrêter / position initiale</button></section>
+<p class="footer">Proposition de design indépendante pour Fitness Park. Les courses et les mouvements sont représentés à titre visuel, selon les références disponibles.</p>
+</aside>
+</main>
+<script>setTimeout(()=>{const e=document.getElementById("loading");if(e&&!e.hidden&&e.textContent==="Chargement du fauteuil…")e.textContent="Le lecteur 3D met du temps à se charger. Vérifiez la connexion et actualisez si nécessaire."},25000)</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const $=id=>document.getElementById(id);
+const stage=$('stage'), status=$('status'), loading=$('loading');
+const zones=[
+ ['backEdge','Bordure du dossier','#f5e500'],['seatEdge','Bordure de l’assise','#f5e500'],
+ ['housing','Capot du lest','#303034'],['base','Pieds et châssis','#19191b'],
+ ['back','Coussin du dossier','#29282c'],['backRear','Dos du dossier','#202024'],
+ ['backFrame','Mécanisme métallique et barres du dossier','#202024'],['seat','Coussin de l’assise','#29282c'],
+ ['seatBottom','Dessous de l’assise','#202024'],['seams','Coutures et liserés','#f5e500'],
+ ['grip','Mousses des poignées','#19191b'],['handle','Métal des poignées','#222225'],
+ ['straps','Sangles','#58545a'],['pillow','Petit coussin Therapy','#262529'],
+ ['hardware','Boucles et fixations','#444247'],['remote','Télécommande et câble','#252427']
+];
+const zoneMaterials=new Map(zones.map(([key])=>[key,[]]));
+let ready=false,controls,renderer,scene,camera,tiltGroup,seatGroup,rollerCarriage,pillow,headStraps=[],pillowOrigin,mode=null,elapsed=0,last=0,spin=false;
+const tiltPivot=new THREE.Vector3(0,-.155,-.155),seatPivot=new THREE.Vector3(0,-.115,.028);
+const worldToTilt=new THREE.Vector3().copy(tiltPivot).negate();
+const worldToSeat=new THREE.Vector3().copy(seatPivot).negate();
+const clamp=THREE.MathUtils.clamp;
+function setup(){
+ scene=new THREE.Scene();
+ camera=new THREE.PerspectiveCamera(35,1,.01,50);
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ stage.insertBefore(renderer.domElement,stage.firstChild);renderer.domElement.setAttribute('aria-label','Modèle interactif du fauteuil E.L.A.B.');
+ controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=false;controls.minDistance=.7;controls.maxDistance=4;controls.minPolarAngle=.25;controls.maxPolarAngle=1.92;controls.target.set(0,-.035,0);
+ controls.addEventListener('start',()=>{controls.autoRotate=false;spin=false;$('spin').classList.remove('active')});
+ const pmrem=new THREE.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.04).texture;env.dispose();pmrem.dispose();
+ const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(-2,3,3);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-1.3;key.shadow.camera.right=1.3;key.shadow.camera.top=1.3;key.shadow.camera.bottom=-1.3;key.shadow.normalBias=.009;scene.add(key);
+ const fill=new THREE.DirectionalLight(0xffffff,1.0);fill.position.set(2,1,-2);scene.add(fill);scene.add(new THREE.HemisphereLight(0xf5faff,0xb6c8c1,1));
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({opacity:.16}));floor.rotation.x=-Math.PI/2;floor.position.y=-.493;floor.receiveShadow=true;scene.add(floor);
+ tiltGroup=new THREE.Group();tiltGroup.position.copy(tiltPivot);scene.add(tiltGroup);
+ const tiltContent=new THREE.Group();tiltContent.position.copy(worldToTilt);tiltGroup.add(tiltContent);
+ seatGroup=new THREE.Group();seatGroup.position.copy(seatPivot);tiltContent.add(seatGroup);
+ const seatContent=new THREE.Group();seatContent.position.copy(worldToSeat);seatGroup.add(seatContent);
+ function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+ new ResizeObserver(resize).observe(stage);resize();setView('front');
+ return {tiltContent,seatContent};
+}
+function setView(view){
+ const positions={front:[1.48,.57,2.25],side:[2.7,.37,.02],rear:[-1.48,.65,-2.25]};
+ const distance=stage.clientWidth/stage.clientHeight<.83?1.16:1;
+ camera.position.set(...positions[view]).multiplyScalar(distance);controls.target.set(0,-.035,0);controls.update();
+}
+const editionParts={housing:[],grip:[]};
+function addMaterial(mesh,key){
+ if(editionParts[key])editionParts[key].push(mesh);
+ const source=mesh.material.clone();
+ if(key==='grip'||key==='back'){
+  source.color.set(zones.find(zone=>zone[0]===key)[2]);
+  source.map=null;source.vertexColors=false;source.metalnessMap=null;
+  source.metalness=0;source.roughness=.8;
+ }
+ if(key==='seams'){
+  source.color.set('#f0eee9');source.map=null;source.vertexColors=false;
+  source.metalnessMap=null;source.roughnessMap=null;source.metalness=0;source.roughness=.94;
+ }
+ if(key==='backRear'){source.color.set('#181a1b');source.map=null}
+ // The fused scan carries baked upholstery colors across mechanical boundaries.
+ if(mesh.name.startsWith('Zone_')&&['housing','base','backFrame','seatBottom','handle'].includes(key)){
+  source.color.set(zones.find(z=>z[0]===key)[2]);
+  source.map=null;source.metalnessMap=null;source.roughnessMap=null;source.vertexColors=false;
+  source.metalness=key==='backFrame'?.55:key==='seatBottom'?0:.26;source.roughness=key==='backFrame'?.43:key==='seatBottom'?.79:.69;
+ }
+ // Apply the edition finish to all pieces, except the original silver guide,
+ // whose contrasting metal finish is retained until explicitly recolored.
+ const isSilver=key==='backFrame'&&source.color.getHexString()==='b8b9b6';
+ if(!isSilver)source.color.set(zones.find(zone=>zone[0]===key)[2]);
+ source.map=null;source.vertexColors=false;source.metalnessMap=null;
+ mesh.material=source;
+ const list=zoneMaterials.get(key);
+ list.push({material:mesh.material,color:source.color.clone(),map:source.map,metalness:source.metalness,roughness:source.roughness,metalnessMap:source.metalnessMap});
+ mesh.castShadow=true;mesh.receiveShadow=true;
+}
+function seatUnderside(y){
+  const profile=[[-.50,-.225],[-.47,-.224],[-.45,-.196],[-.43,-.144],[-.405,-.111],[-.38,-.085],[-.35,-.078],[-.30,-.083],[-.25,-.091],[-.2,-.104],[-.15,-.115],[-.10,-.125],[-.05,-.135],[.0,-.145],[.055,-.149],[.065,-.149]];
+  let lower=-.149;
+  for(let i=1;i<profile.length;i++){if(y<=profile[i][0]){const a=profile[i-1],b=profile[i];lower=THREE.MathUtils.lerp(a[1],b[1],clamp((y-a[0])/(b[0]-a[0]),0,1));break}}
+  return lower;
+}
+function classify(x,z,y,mat){
+ // x=left/right, y=depth (negative toward front), z=height in the original chair.
+ const ax=Math.abs(x);
+ // The housing crown rises above its triangular sides, behind the lower backrest.
+ const crownFront=.11+Math.max(0,z+.125)*1.25;
+ if(z>=-.15&&z<-.041&&y>crownFront&&ax<.278)return ['housing','fixed'];
+ if(mat.includes('Sangle'))return ['straps','tilt'];
+ if(z<-.33||(y>.06&&z<-.145)){
+  return [y>.055&&ax<.263&&z>-.462?'housing':'base','fixed'];
+ }
+ if(mat.includes('uniform navy upholstery')&&y<-.045&&z>seatUnderside(y)&&z<.065&&ax<.24)return ['seat','seat'];
+ // The original scan has two distinct layers below the cushion: the thin
+ // molded seat shell follows its curved profile; the deeper linkage is metal.
+ const shellFloor=seatUnderside(y);
+ if(!mat.includes('Rear steel')&&y>=-.505&&y<.065&&ax<.24&&z>=shellFloor-.035&&z<=shellFloor+.020)return ['seatBottom','seat'];
+ if(mat.includes('Rear steel')&&y>-.025)return ['backFrame','tilt'];
+ if(y>-.02&&z>-.088)return ['backFrame','tilt'];
+ if(y>.045&&z>=-.145)return ['backFrame','tilt'];
+ if(ax>.234&&y<.053&&z>-.18)return ['handle','seat'];
+ if(y<.065&&z>-.29){
+  const lower=seatUnderside(y);
+  if(ax<.228&&z>lower&&z<.028)return ['seat','seat'];
+  return ['backFrame','seat'];
+ }
+ return ['backFrame','tilt'];
+}
+function splitRearBoundary(geometry){
+ const attributes=Object.entries(geometry.attributes);
+ const data=Object.fromEntries(attributes.map(([name])=>[name,[]]));
+ const index=geometry.index,positions=geometry.attributes.position;
+ const count=index?index.count:positions.count;
+ function emit(poly){
+  for(let i=1;i<poly.length-1;i++)for(const v of [poly[0],poly[i],poly[i+1]]){
+   for(const [name,attr] of attributes)for(let k=0;k<attr.itemSize;k++){
+    data[name].push(THREE.MathUtils.lerp(attr.getComponent(v.a,k),attr.getComponent(v.b,k),v.t));
+   }
+  }
+ }
+ for(let i=0;i<count;i+=3){
+  const tri=[0,1,2].map(k=>index?index.getX(i+k):i+k);
+  const halves=[[],[]];
+  for(let k=0;k<3;k++){
+   const a=tri[k],b=tri[(k+1)%3],da=positions.getZ(a)+.045,db=positions.getZ(b)+.045;
+   halves[Number(da<0)].push({a,b:a,t:0});
+   if((da<0)!==(db<0)){
+    const cut={a,b,t:da/(da-db)};
+    halves[0].push(cut);halves[1].push(cut);
+   }
+  }
+  halves.forEach(emit);
+ }
+ const clean=new THREE.BufferGeometry();
+ for(const [name,attr] of attributes)clean.setAttribute(name,new THREE.Float32BufferAttribute(data[name],attr.itemSize));
+ return clean;
+}
+// Sweep closed sections along the original cushion's curved side profile.
+function buildSeatCushion(parent){
+ const profile=[
+  [-.063,-.123,.160],[-.053,-.122,.194],[-.030,-.119,.209],
+  [.045,-.109,.215],[.15,-.088,.216],[.27,-.064,.215],
+  [.335,-.057,.213],[.372,-.060,.212],[.404,-.080,.210],
+  [.428,-.109,.208],[.449,-.147,.207],[.462,-.182,.203],
+  [.473,-.204,.190],[.477,-.214,.157],[.478,-.218,.094]
+ ];
+ const curve=new THREE.CatmullRomCurve3(profile.map(([depth,height,width])=>new THREE.Vector3(width,height,depth)));
+ const positions=[],edges=[],indices=[],underside=[],rings=96,sides=64;
+ for(let i=0;i<=rings;i++){
+  const t=i/rings,point=curve.getPoint(t),dir=curve.getTangent(t);
+  const length=Math.hypot(dir.z,dir.y),ny=dir.z/length,nz=-dir.y/length;
+  for(let k=0;k<sides;k++){
+   const angle=2*Math.PI*k/sides,c=Math.cos(angle),s=Math.sin(angle);
+   const x=point.x*Math.sign(c)*Math.abs(c)**.32;
+   const offset=.016*Math.sign(s)*Math.abs(s)**.64;
+   positions.push(x,point.y+ny*offset,point.z+nz*offset);
+   if(i<rings){
+    const a=i*sides+k,b=i*sides+(k+1)%sides;
+    const facing=Math.sin(2*Math.PI*(k+.5)/sides);
+    // The full lower shell, including both lower rounded sidewalls, is one color zone.
+    const surface=facing<0?underside:facing<.84?edges:indices;
+    surface.push(a,b,a+sides,b,b+sides,a+sides);
+   }
+  }
+ }
+ for(const i of [0,rings]){
+  const p=curve.getPoint(i/rings),center=positions.length/3;
+  positions.push(0,p.y,p.z);
+  for(let k=0;k<sides;k++){
+   const a=i*sides+k,b=i*sides+(k+1)%sides;
+   const capSurface=k>=sides/2?underside:edges;
+   capSurface.push(center,i===0?b:a,i===0?a:b);
+  }
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geometry.setIndex(indices.concat(underside,edges));geometry.computeVertexNormals();
+ const edgeGeometry=geometry.clone();edgeGeometry.setIndex(edges);
+ const edge=new THREE.Mesh(edgeGeometry,new THREE.MeshStandardMaterial({color:'#293d55',roughness:.8}));addMaterial(edge,'seatEdge');parent.add(edge);
+ const bottomGeometry=geometry.clone();bottomGeometry.setIndex(underside);geometry.setIndex(indices);
+ const bottom=new THREE.Mesh(bottomGeometry,new THREE.MeshStandardMaterial({color:'#181a1b',metalness:0,roughness:.79}));
+ bottom.name='Dessous de l’assise';addMaterial(bottom,'seatBottom');parent.add(bottom);
+ const material=new THREE.MeshStandardMaterial({color:'#293d55',roughness:.79});
+ const cushion=new THREE.Mesh(geometry,material);
+ cushion.name='Coussin continu de l’assise';addMaterial(cushion,'seat');parent.add(cushion);
+}
+// Keep fine scan detail. Reassign only small patches fully surrounded by another assembly.
+function reconnectPatches(faces,position){
+ const vertexKeys=new Map(),edges=new Map();
+ function vertexKey(i){
+  if(!vertexKeys.has(i))vertexKeys.set(i,[position.getX(i),position.getY(i),position.getZ(i)].map(n=>Math.round(n*1e6)).join(','));
+  return vertexKeys.get(i);
+ }
+ faces.forEach((face,i)=>{
+  const v=face.indices.map(vertexKey);
+  for(let k=0;k<3;k++){
+   const a=v[k],b=v[(k+1)%3];
+   if(a===b)continue;
+   const edge=a<b?a+'|'+b:b+'|'+a;
+   if(!edges.has(edge))edges.set(edge,[]);
+   edges.get(edge).push(i);
+  }
+ });
+ const neighbors=faces.map(()=>[]),open=new Set();
+ for(const owners of edges.values()){
+  if(owners.length!==2){owners.forEach(i=>open.add(i));continue}
+  const [a,b]=owners;neighbors[a].push(b);neighbors[b].push(a);
+ }
+ const seen=new Set(),changes=[];
+ faces.forEach((face,i)=>{
+  if(seen.has(i))return;
+  const patch=[i],border=new Set();let exposed=false;
+  seen.add(i);
+  for(let k=0;k<patch.length;k++){
+   const j=patch[k];exposed ||= open.has(j);
+   for(const n of neighbors[j]){
+    if(faces[n].id!==face.id){border.add(faces[n].id);continue}
+    if(!seen.has(n)){seen.add(n);patch.push(n)}
+   }
+  }
+  if(!exposed && patch.length<=24 && border.size===1){
+   const [target]=border;
+   if(target.split('|')[1]!==face.id.split('|')[1])changes.push([patch,target]);
+  }
+ });
+ for(const [patch,target] of changes)for(const i of patch)faces[i].id=target;
+}
+function partition(mesh,parents){
+ let geom=mesh.geometry.clone();geom.applyMatrix4(mesh.matrixWorld);
+ geom=splitRearBoundary(geom);
+ const p=geom.getAttribute('position');const index=geom.index;const count=index?index.count:p.count;
+ const buckets=new Map(),faces=[];
+ for(let i=0;i<count;i+=3){
+  const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
+  const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,z=(p.getY(a)+p.getY(b)+p.getY(c))/3,y=-(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
+  const [key,assembly]=classify(x,z,y,mesh.material.name||'');
+  // Replace the scan's upholstery, including the rear lip previously assigned to the frame.
+  const insideCushion=Math.abs(x)<.231 && y<.069 && z>seatUnderside(y)-.016 && z<.032;
+  const rearJunction=y>-.028 && y<.069 && z>=-.077;
+  if(key==='seat'||(insideCushion&&!rearJunction&&key!=='seatBottom'))continue;
+  // The scanned linkage is replaced by the reference-based assembly below.
+  if(key==='backFrame'&&assembly==='seat')continue;
+  const id=key+'|'+assembly;
+  faces.push({id,indices:[a,b,c]});
+ }
+ reconnectPatches(faces,p);
+ for(const {id,indices} of faces){
+  if(!buckets.has(id))buckets.set(id,[]);
+  buckets.get(id).push(...indices);
+ }
+ for(const [id,indices] of buckets){
+  const [key,assembly]=id.split('|');const g=new THREE.BufferGeometry();
+  for(const [name,attr] of Object.entries(geom.attributes))g.setAttribute(name,attr);
+  g.setIndex(indices);g.computeBoundingSphere();g.computeBoundingBox();
+  const part=new THREE.Mesh(g,mesh.material);part.name='Zone_'+id;addMaterial(part,key);parents[assembly].add(part);
+ }
+}
+// Two satin steel rails follow the backrest slope and share the mechanism finish.
+function buildSeatMechanism(parents){
+ const moving=parents.seat, fixed=parents.tilt;
+ rollerCarriage=new THREE.Group();fixed.add(rollerCarriage);
+ const steel=new THREE.MeshStandardMaterial({color:'#171b1f',metalness:.65,roughness:.38});
+ const inox=new THREE.MeshStandardMaterial({color:'#b8b9b6',metalness:.8,roughness:.38});
+ function metal(geometry,parent,name,pos,material=steel){
+  const m=new THREE.Mesh(geometry,material);m.name=name;m.position.copy(pos);
+  addMaterial(m,'backFrame');parent.add(m);return m;
+ }
+ const v=(x,y,z)=>new THREE.Vector3(x,y,z);
+ function beam(a,b,w,d,parent,name){
+  const dir=b.clone().sub(a);
+  const m=metal(new THREE.BoxGeometry(w,dir.length(),d),parent,name,a.clone().add(b).multiplyScalar(.5));
+  m.quaternion.setFromUnitVectors(v(0,1,0),dir.normalize());return m;
+ }
+ // Closed rounded tubular perimeter follows the underside contour, inset from the wooden rim.
+ const contour=[
+  v(-.145,-.169,-.044),v(-.184,-.166,.015),v(-.191,-.15,.12),
+  v(-.191,-.12,.25),v(-.185,-.103,.335),v(-.175,-.123,.392),
+  v(-.14,-.166,.435),v(-.075,-.204,.455),v(0,-.213,.458),
+  v(.075,-.204,.455),v(.14,-.166,.435),v(.175,-.123,.392),
+  v(.185,-.103,.335),v(.191,-.12,.25),v(.191,-.15,.12),
+  v(.184,-.166,.015),v(.145,-.169,-.044),v(0,-.169,-.05)
+ ];
+ const loop=new THREE.CatmullRomCurve3(contour,true,'centripetal');
+ metal(new THREE.TubeGeometry(loop,144,.012,12,true),moving,'Cadre tubulaire périphérique',v(0,0,0));
+ // Transverse flat steel member and two longitudinal reinforcement members.
+ const crossZ=.14,crossY=-.145;
+ beam(v(-.185,crossY,crossZ),v(.185,crossY,crossZ),.026,.018,moving,'Traverse métallique');
+ for(const x of [-.067,.067]){
+  beam(v(x,-.17,-.04),v(x,crossY,crossZ),.022,.017,moving,'Renfort longitudinal');
+ }
+ // The reference has a broad silver transverse slider, a rotating disk and
+ // a fixed-looking double U cradle beneath the moving seat assembly.
+ function box(w,h,d,x,y,z,name,material=steel,parent=fixed){
+  return metal(new THREE.BoxGeometry(w,h,d),parent,name,v(x,y,z),material);
+ }
+ function bolt(x,y,z,name='Vis de fixation'){
+  return metal(new THREE.CylinderGeometry(.0048,.0048,.004,16),fixed,name,v(x,y,z),inox);
+ }
+ const z=.028;
+ box(.19,.012,.17,0,-.165,z,'Platine de fixation du pivot',inox);
+ metal(new THREE.CylinderGeometry(.079,.079,.014,64),fixed,'Disque circulaire du pivot',v(0,-.179,z),inox);
+ metal(new THREE.CylinderGeometry(.05,.05,.009,48),fixed,'Flasque du pivot',v(0,-.19,z),inox);
+ box(.37,.022,.05,0,-.197,z,'Corps de la glissière transversale',inox);
+ box(.37,.009,.012,0,-.21,z-.023,'Rail inférieur',inox);
+ box(.365,.009,.012,0,-.21,z+.023,'Rail supérieur',inox);
+ box(.34,.006,.014,0,-.215,z,'Crémaillère métallique',steel);
+ for(let i=0;i<55;i++){
+  box(.0024,.003,.012,-.163+i*.006,-.219,z,'Dent de la crémaillère',inox);
+ }
+ for(const x of [-.186,.186]){
+  box(.012,.026,.057,x,-.199,z,'Butée du rail',steel);
+ }
+ box(.255,.012,.098,-.018,-.226,z,'Platine frontale du chariot',inox);
+ box(.23,.012,.027,-.018,-.241,z-.035,'Contre-plaque de guidage',inox);
+ for(const x of [-.124,-.082,-.035,.015,.06,.098]){
+  for(const dz of [-.036,.036])bolt(x,-.234,z+dz);
+ }
+ // Continuous folded U-shaped supports: rounded bends, flat rectangular
+ // steel sections and visibly open upper ends, as on the prototype.
+ const path=[
+  v(0,-.231,.053),v(0,-.26,.053),v(0,-.303,.053),v(0,-.324,.037),
+  v(0,-.332,.012),v(0,-.331,-.033),v(0,-.318,-.065),v(0,-.287,-.10),v(0,-.235,-.125),v(0,-.18,-.135),v(0,-.14,-.121)
+ ];
+ for(const x of [-.076,.076]){
+  const curve=new THREE.CatmullRomCurve3(path.map((p,i)=>v(x+Math.sign(x)*.04*Math.max(0,(i-7)/3),p.y,p.z)),false,'centripetal');
+  const sections=48,positions=[],indices=[];
+  for(let i=0;i<=sections;i++){
+   const p=curve.getPointAt(i/sections),t=curve.getTangentAt(i/sections);
+   const n=v(0,-t.z,t.y).normalize();
+   for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+    const q=p.clone().add(v(a*.018,0,0)).addScaledVector(n,b*.012);
+    positions.push(q.x,q.y,q.z);
+   }
+   if(i<sections)for(let k=0;k<4;k++){
+    const a=4*i+k,b=4*i+(k+1)%4;indices.push(a,b,a+4,b,b+4,a+4);
+   }
+  }
+  // Leave the upper end open and close only the return end.
+  const e=4*sections;indices.push(e,e+1,e+2,e,e+2,e+3);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const arm=metal(geo,fixed,'Support métallique en U',v(0,0,0));
+  arm.material.side=THREE.DoubleSide;
+  box(.027,.005,.017,x,-.238,.053,'Fond du profilé',steel);
+  bolt(x,-.239,.053,'Boulon du support');
+ }
+ box(.122,.012,.091,0,-.305,-.02,'Capot central entre les supports',steel);
+ for(const x of [-.16,0,.16]){
+  metal(new THREE.CylinderGeometry(.0048,.0048,.004,16),moving,'Fixation de la traverse',v(x,-.157,crossZ),inox);
+ }
+ // The small roller block translates along the stationary guide; the seat turns
+ // around this block, not around the whole silver assembly.
+ box(.05,.022,.054,0,-.175,z,'Chariot mobile à roulettes',steel,rollerCarriage);
+ for(const x of [-.016,.016])for(const dz of [-.019,.019]){
+  const wheel=metal(new THREE.CylinderGeometry(.009,.009,.009,20),rollerCarriage,'Roulette de guidage',v(x,-.184,z+dz),steel);
+  wheel.rotation.x=Math.PI/2;
+ }
+ box(.075,.021,.075,0,-.153,z,'Fixation mobile de l’assise',steel,moving);
+}
+function buildBackRails(parent){
+ const material=new THREE.MeshStandardMaterial({color:'#171b1f',metalness:.65,roughness:.4});
+ const fastener=new THREE.MeshStandardMaterial({color:'#b9bdc0',metalness:.85,roughness:.29});
+ for(const side of [-1,1]){
+  const x=side*.116;
+  const start=new THREE.Vector3(x,-.063,-.194+.55*.063);
+  const end=new THREE.Vector3(x,.365,-.194-.55*.365);
+  const axis=end.clone().sub(start),length=axis.length();
+  const group=new THREE.Group();
+  group.position.copy(start);
+  group.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
+  parent.add(group);
+  // Wide rectangular steel profiles with rounded upper corners, as on the prototype.
+  const w=.051,r=.013,depth=.022;
+  const shape=new THREE.Shape();
+  shape.moveTo(-w/2,0);shape.lineTo(w/2,0);
+  shape.lineTo(w/2,length-r);shape.quadraticCurveTo(w/2,length,w/2-r,length);
+  shape.lineTo(-w/2+r,length);shape.quadraticCurveTo(-w/2,length,-w/2,length-r);
+  shape.lineTo(-w/2,0);
+  const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:.0015,bevelSize:.0015,bevelSegments:2,steps:1,curveSegments:8});
+  geo.translate(0,0,-depth/2);
+  const rail=new THREE.Mesh(geo,material);
+  rail.name='Profilé métallique du dossier '+(side<0?'gauche':'droite');
+  addMaterial(rail,'backFrame');group.add(rail);
+  const sleeve=new THREE.Mesh(new THREE.BoxGeometry(.058,.12,.034),material);
+  sleeve.position.set(0,.089,-.007);addMaterial(sleeve,'backFrame');group.add(sleeve);
+  for(const y of [length-.025,.135,.045]){
+   const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.003,16),fastener);
+   bolt.rotation.x=Math.PI/2;bolt.position.set(0,y,y> .15?-.013:-.026);
+   addMaterial(bolt,'hardware');group.add(bolt);
+  }
+  // Short angled lower connection follows the mechanism instead of floating above it.
+  const a=new THREE.Vector3(x,-.14,-.121),b=start.clone();
+  const d=b.clone().sub(a);
+  const bracket=new THREE.Mesh(new THREE.BoxGeometry(.058,d.length()+.018,.036),material);
+  bracket.position.copy(a).add(b).multiplyScalar(.5);
+  bracket.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  addMaterial(bracket,'backFrame');parent.add(bracket);
+ }
+}
+function route(name){
+ 
+ if(name.startsWith('Dossier'))return ['back','tilt'];
+ if(name.startsWith('Panneau'))return ['backRear','tilt'];
+ if(name.startsWith('Couture'))return ['seams','tilt'];
+ if(name.startsWith('Liseré'))return ['seams','seat'];
+ if(name.startsWith('Coussin poignée'))return ['grip','seat'];
+ if(name.startsWith('Coussin de tête'))return ['pillow','tilt'];
+ if(name.startsWith('Sangle arrière'))return ['straps','tilt'];
+ if(name.startsWith('Boucle de coussin'))return ['hardware','tilt'];
+ if(name.startsWith('Sangle'))return ['straps','seat'];
+ if(/Handset|Tactile|Wired/.test(name))return ['remote','seat'];
+ return ['hardware','seat'];
+}
+async function loadModel(parents){
+ const chunks=await Promise.all(Array.from({length:20},async(_,i)=>{
+  const r=await fetch('assets/viewer-v9-final/part-'+i+'.txt');if(!r.ok)throw Error('Téléchargement incomplet');return Uint8Array.from(atob((await r.text()).trim()),x=>x.charCodeAt(0))
+ }));
+ const buf=await new Blob(chunks).arrayBuffer();if(buf.byteLength!==3444820)throw Error('Modèle incomplet');
+ const gltf=await new GLTFLoader().parseAsync(buf,'');gltf.scene.updateMatrixWorld(true);
+ buildSeatCushion(parents.seat);
+ buildSeatMechanism(parents);
+ buildBackRails(parents.tilt);
+ const children=[...gltf.scene.children];
+ for(const node of children){
+  if(node.name.startsWith('tripo_node')||node.name.startsWith('tripo node')){
+   node.traverse(m=>{if(m.isMesh)partition(m,parents)});continue;
+  }
+  const name=node.name.replaceAll('_',' ');
+  // The rebuilt backrest covers the old localized fabric patch.
+  if(name.startsWith('Localized fabric repair'))continue;
+  if(name.startsWith('Couture blanche latérale')||name.startsWith('Couture du retour arrière'))continue;
+  if(name.startsWith('Dossier galbé')){
+   const cover=node.geometry.clone();
+   const vertices=cover.attributes.position;
+   for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i), y=vertices.getY(i), depth=vertices.getZ(i);
+    const rear=-.17-.55*y;
+    const z=depth-.08*Math.max(0,depth-rear);
+    vertices.setZ(i,z);
+   }
+   cover.computeVertexNormals();
+   cover.computeBoundingSphere();
+   cover.computeBoundingBox();
+   node.geometry=cover;
+   // Classify entire side walls on the tilted cushion, including their rounded shoulders.
+   const faces=Array.from({length:3},()=>({positions:[],normals:[]}));
+   const normals=cover.attributes.normal,indices=cover.index;
+   const frontDirection=new THREE.Vector3(0,.55,1).normalize();
+   const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+   for(let i=0;i<indices.count;i+=3){
+    const tri=[indices.getX(i),indices.getX(i+1),indices.getX(i+2)];
+    a.fromBufferAttribute(vertices,tri[0]);b.fromBufferAttribute(vertices,tri[1]);c.fromBufferAttribute(vertices,tri[2]);
+    const facing=b.sub(a).cross(c.sub(a)).normalize().dot(frontDirection);
+    const bucket=faces[facing>.83?0:facing<-.83?1:2];
+    for(const k of tri){
+     bucket.positions.push(vertices.getX(k),vertices.getY(k),vertices.getZ(k));
+     bucket.normals.push(normals.getX(k),normals.getY(k),normals.getZ(k));
+    }
+   }
+   function surface(bucket){
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(bucket.positions,3));
+    geometry.setAttribute('normal',new THREE.Float32BufferAttribute(bucket.normals,3));
+    return geometry;
+   }
+   node.geometry=surface(faces[0]);
+   const rearCover=new THREE.Mesh(surface(faces[1]),node.material);
+   addMaterial(rearCover,'backRear');
+   parents.tilt.add(rearCover);
+   const seamMaterial=new THREE.MeshStandardMaterial({color:'#293d55',roughness:.94,metalness:0});
+   const edgeCover=new THREE.Mesh(surface(faces[2]),seamMaterial);
+   addMaterial(edgeCover,'backEdge');
+
+   parents.tilt.add(edgeCover);
+
+  }
+  const [key,assembly]=route(name);
+  if(key==='backRear')node.scale.x*=.94;
+  node.traverse(m=>{if(m.isMesh)addMaterial(m,key)});
+  parents[assembly].add(node);
+  if(key==='pillow'){pillow=node;pillowOrigin=node.position.clone()}
+  if(name.startsWith('Sangle arrière')||name.startsWith('Boucle de coussin'))headStraps.push({node,position:node.position.clone(),scale:node.scale.clone()});
+ }
+ // The attachment position is expressed in the original world coordinates of the model.
+ if(!pillow||headStraps.length<2)throw Error('Éléments de réglage manquants');
+}
+function installPrint(){
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
+ const ctx=canvas.getContext('2d');ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font='italic 900 116px Arial,sans-serif';ctx.fillStyle='#f5e500';ctx.fillText('FITNESS PARK',512,95);
+ ctx.font='bold 54px Arial,sans-serif';ctx.fillStyle='#ffffff';ctx.fillText('E.L.A.B. THERAPY',512,202);
+ const ink=new THREE.CanvasTexture(canvas);ink.colorSpace=THREE.SRGBColorSpace;
+ pillow.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  mesh.geometry.computeBoundingBox();const bounds=mesh.geometry.boundingBox;
+  const span=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const m=mesh.material;
+  const windowSize={value:new THREE.Vector2()},offset={value:new THREE.Vector2()};
+  function align(){
+   const w=Math.min(span.x*.84,span.y*2.85)*Number($('logoSize').value)/100;
+   windowSize.value.set(w,w/4);
+   offset.value.set(center.x+(span.x*.88-w)*.5*Number($('logoX').value)/100,center.y+(span.y*.78-w/4)*.5*Number($('logoY').value)/100);
+  }
+  align();for(const id of ['logoX','logoY','logoSize'])$(id).addEventListener('input',align);
+  m.onBeforeCompile=shader=>{
+   Object.assign(shader.uniforms,{bfInk:{value:ink},bfSize:windowSize,bfCenter:offset});
+   shader.vertexShader='varying vec3 bfPos; varying vec3 bfNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbfPos=position; bfNormal=normal;');
+   shader.fragmentShader='varying vec3 bfPos; varying vec3 bfNormal; uniform sampler2D bfInk; uniform vec2 bfCenter,bfSize;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nvec2 uvPrint=(bfPos.xy-bfCenter)/bfSize+0.5; if(bfNormal.z>0.45 && all(greaterThanEqual(uvPrint,vec2(0.))) && all(lessThanEqual(uvPrint,vec2(1.)))){vec4 printColor=texture2D(bfInk,uvPrint);diffuseColor.rgb=mix(diffuseColor.rgb,printColor.rgb,printColor.a);}');
+  };m.needsUpdate=true;
+ });
+ // The rear shell is split into material batches; project in one shared model frame.
+ const capSize={value:new THREE.Vector2()},capCenter={value:new THREE.Vector2()};
+ function positionCap(){
+  const width=.245*Number($('capLogoSize').value)/100;
+  capSize.value.set(width,width/4);
+  capCenter.value.set(Math.max(.015,.205-width*.5)*Number($('capLogoX').value)/100,-.285+.064*Number($('capLogoY').value)/100);
+ }
+ positionCap();
+ for(const id of ['capLogoX','capLogoY','capLogoSize'])$(id).addEventListener('input',positionCap);
+ $('capLogoReset').onclick=()=>{$('capLogoX').value=0;$('capLogoY').value=60;$('capLogoSize').value=95;positionCap()};
+ for(const mesh of editionParts.housing){
+  const material=mesh.material;
+  material.customProgramCacheKey=()=>'fp-housing-print';
+  material.onBeforeCompile=shader=>{
+   Object.assign(shader.uniforms,{capInk:{value:ink},capSize,capCenter});
+   shader.vertexShader='varying vec3 capPos,capN;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncapPos=position;capN=normal;');
+   shader.fragmentShader='varying vec3 capPos,capN;uniform sampler2D capInk;uniform vec2 capSize,capCenter;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nvec2 labelUV=(vec2(-capPos.x,capPos.y)-capCenter)/capSize+0.5;if(capN.z< -0.35 && all(greaterThanEqual(labelUV,vec2(0.0))) && all(lessThanEqual(labelUV,vec2(1.0)))){vec4 inkColor=texture2D(capInk,labelUV);diffuseColor.rgb=mix(diffuseColor.rgb,inkColor.rgb,inkColor.a);}');
+  };material.needsUpdate=true;
+ }
+ for(const mesh of editionParts.grip){
+  mesh.geometry.computeBoundingBox();
+  const bounds=mesh.geometry.boundingBox;
+  const extent={value:new THREE.Vector2(bounds.min.z,Math.max(.00001,bounds.max.z-bounds.min.z))};
+  mesh.material.customProgramCacheKey=()=>'fp-grip-trim';
+  mesh.material.onBeforeCompile=shader=>{
+   shader.uniforms.gripExtent=extent;
+   shader.vertexShader='varying float gripDepth;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ngripDepth=position.z;');
+   shader.fragmentShader='varying float gripDepth;uniform vec2 gripExtent;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat t=(gripDepth-gripExtent.x)/gripExtent.y;float stripe=smoothstep(.755,.762,t)*(1.0-smoothstep(.805,.812,t));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.913,.784,0.0),stripe);');
+  };mesh.material.needsUpdate=true;
+ }
+ $('logoReset').onclick=()=>{for(const id of ['logoX','logoY','logoSize']){$(id).value=id==='logoSize'?85:0;$(id).dispatchEvent(new Event('input'))}};
+}
+function setColor(key,hex){
+ for(const entry of zoneMaterials.get(key)){
+  const m=entry.material;
+  m.color.set(hex);m.map=null;
+  if(entry.map&&m.metalnessMap){m.metalnessMap=null;m.metalness=['base','backFrame','seatBottom','handle','hardware'].includes(key)?.35:0;m.roughness=.72}
+  m.needsUpdate=true;
+ }
+}
+function restoreColors(){
+ for(const [key,,hex] of zones){chosen[key]=hex;for(const e of zoneMaterials.get(key)){const m=e.material;if(m.map&&m.map!==e.map)m.map.dispose();m.color.copy(e.color);m.map=e.map;m.metalness=e.metalness;m.roughness=e.roughness;m.metalnessMap=e.metalnessMap;m.needsUpdate=true}}
+}
+const chosen=Object.fromEntries(zones.map(([key,,hex])=>[key,hex]));
+function buildColors(){
+ const box=$('colors');
+ box.innerHTML='<label for="piece">Pièce à personnaliser</label><select id="piece"></select><div id="palette"></div><label for="freeColor">Couleur libre</label><input type="color" id="freeColor"><label for="hexCode">Code couleur</label><input id="hexCode" maxlength="7" placeholder="#293d55"><button type="button" class="action" id="match">Appliquer aussi aux deux coussins et à leurs bordures</button>';
+ const piece=$('piece'),free=$('freeColor'),hex=$('hexCode');
+ for(const [key,label] of zones)piece.add(new Option(label,key));
+ piece.value='backEdge';
+ const palette={Jaune:'#f5e500',Marine:'#293d55',Bleu:'#4274a5',Ciel:'#8dc9df',Sauge:'#94ac97',Forêt:'#294f49',Sable:'#d2c8b8',Ivoire:'#eeeae4',Blanc:'#ffffff',Gris:'#909c9a',Anthracite:'#24292c',Noir:'#101010',Terracotta:'#ae614c',Bordeaux:'#833d50',Rose:'#ce92a8',Prune:'#77577e',Ocre:'#c89645'};
+ function sync(){free.value=hex.value=chosen[piece.value];for(const btn of $('palette').children)btn.setAttribute('aria-pressed',String(btn.dataset.hex===free.value))}
+ function apply(color){chosen[piece.value]=color;setColor(piece.value,color);sync()}
+ for(const [label,color] of Object.entries(palette)){
+  const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.dataset.hex=color;btn.style.setProperty('--swatch',color);btn.onclick=()=>apply(color);$('palette').append(btn);
+ }
+ piece.onchange=sync;free.oninput=()=>apply(free.value);
+ hex.onchange=()=>{const v=hex.value.trim().replace(/^#/,'');if(/^[0-9a-f]{6}$/i.test(v))apply('#'+v.toLowerCase());else sync()};
+ $('match').onclick=()=>{const color=chosen[piece.value];for(const key of ['back','seat','backEdge','seatEdge']){chosen[key]=color;setColor(key,color)}sync()};
+ sync();
+}
+function setPillow(){
+ if(!ready)return;
+ const height=Number($('pillowHeight').value)/100;
+ const lateral=Number($('pillowSide').value)/100;
+ const delta=-.34*(1-height);const t=clamp((.391+delta+.073)/.564,0,1);
+ const width=.24+.029*Math.exp(-(((t-.35)/.26)**2))-.038*Math.abs(2*t-1)**14;
+ pillow.position.copy(pillowOrigin);pillow.position.y+=delta;pillow.position.z-=.558*delta;pillow.position.x+=lateral*.065;
+ const referenceT=(.391+.073)/.564;const referenceWidth=.24+.029*Math.exp(-(((referenceT-.35)/.26)**2))-.038*Math.abs(2*referenceT-1)**14;const factor=width/referenceWidth;
+ for(const o of headStraps){o.node.position.copy(o.position);o.node.position.y+=delta;o.node.position.z-=.558*delta;o.node.scale.copy(o.scale);if(o.node.name.startsWith('Sangle'))o.node.scale.x*=factor}
+ $('heightValue').textContent=height>.88?'Position haute':height<.15?'Position basse':Math.round(height*100)+' %';
+ $('sideValue').textContent=Math.abs(lateral)<.03?'Centre':(lateral<0?'Gauche ':'Droite ')+Math.round(Math.abs(lateral)*100)+' %';
+}
+function applyPose(tilt,seat){
+ // Neutral mesh is already inclined approximately 29°.  The 120° reference
+ // endpoint corresponds to a roughly horizontal/slightly descending backrest.
+ tiltGroup.rotation.x=-THREE.MathUtils.degToRad(68)*tilt/120;
+ const s=seat/100;
+ const travel=Math.abs(s);
+ const angle=THREE.MathUtils.degToRad(82)*s*travel*travel;
+ seatGroup.rotation.y=angle;
+ seatGroup.position.copy(seatPivot);
+ const lateralTravel=.145*s;
+ seatGroup.position.x+=lateralTravel;
+ if(rollerCarriage)rollerCarriage.position.x=lateralTravel;
+ $('tilt').value=String(Math.round(tilt));$('seat').value=String(Math.round(seat));
+ $('tiltValue').textContent=Math.round(tilt)+'°';$('seatValue').textContent=Math.abs(seat)<1?'Centre':(seat<0?'Gauche ':'Droite ')+Math.round(Math.abs(seat))+' %';
+}
+function endDemo(){mode=null;for(const id of ['demoTilt','demoSeat']){$(id).classList.remove('active');$(id).setAttribute('aria-pressed','false')}}
+function startDemo(which){if(mode===which){endDemo();return}endDemo();mode=which;elapsed=0;$(which==='tilt'?'demoTilt':'demoSeat').classList.add('active');$(which==='tilt'?'demoTilt':'demoSeat').setAttribute('aria-pressed','true');controls.autoRotate=false;spin=false;$('spin').classList.remove('active');setView('side');applyPose(0,0)}
+function frame(now){
+ const dt=Math.min((now-last)/1000,.05);last=now;
+ if(ready&&mode){elapsed+=dt;if(mode==='tilt'){const t=.5-.5*Math.cos(2*Math.PI*elapsed/12);applyPose(120*t,0)}else{const s=Math.sin(2*Math.PI*elapsed/10);applyPose(56,100*s)}}
+ controls.update();renderer.render(scene,camera);requestAnimationFrame(frame);
+}
+function bind(){
+ for(const v of ['front','side','rear'])$(v).onclick=()=>setView(v);
+ $('spin').onclick=()=>{spin=!spin;controls.autoRotate=spin;controls.autoRotateSpeed=.8;$('spin').classList.toggle('active',spin)};
+ $('zoomIn').onclick=()=>{camera.position.sub(controls.target).multiplyScalar(.85).add(controls.target);controls.update()};
+ $('zoomOut').onclick=()=>{camera.position.sub(controls.target).multiplyScalar(1.15).add(controls.target);controls.update()};
+ $('restoreColors').onclick=()=>{restoreColors();$('piece').onchange()};
+ $('pillowHeight').oninput=setPillow;$('pillowSide').oninput=setPillow;
+ $('restorePillow').onclick=()=>{$('pillowHeight').value=100;$('pillowSide').value=0;setPillow()};
+ $('demoTilt').onclick=()=>startDemo('tilt');$('demoSeat').onclick=()=>startDemo('seat');
+ for(const id of ['tilt','seat'])$(id).oninput=()=>{endDemo();applyPose(Number($('tilt').value),Number($('seat').value))};
+ $('stop').onclick=()=>{endDemo();applyPose(0,0)};
+}
+buildColors();bind();
+try{
+ const {tiltContent,seatContent}=setup();await loadModel({fixed:scene,tilt:tiltContent,seat:seatContent});
+ installPrint();ready=true;loading.hidden=true;status.textContent='Glissez pour pivoter · Molette ou pincement pour zoomer';document.querySelectorAll('button,input').forEach(n=>n.disabled=false);applyPose(0,0);requestAnimationFrame(frame);
+}catch(error){loading.textContent='Impossible de charger le fauteuil. Rechargez la page.';console.error(error)}
+</script>
+</body>
+</html>

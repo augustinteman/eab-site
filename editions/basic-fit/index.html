@@ -35,14 +35,14 @@ const zones=[
  ['backEdge','Bordure du dossier','#ff7900'],['seatEdge','Bordure de l’assise','#ff7900'],
  ['housing','Capot du lest','#303034'],['base','Pieds et châssis','#19191b'],
  ['back','Coussin du dossier','#29282c'],['backRear','Dos du dossier','#202024'],
- ['backFrame','Support métallique du dossier','#202024'],['seat','Coussin de l’assise','#29282c'],
- ['seatBottom','Structure sous l’assise','#202024'],['seams','Coutures et liserés','#ff8d22'],
+ ['backFrame','Mécanisme métallique et barres du dossier','#202024'],['seat','Coussin de l’assise','#29282c'],
+ ['seatBottom','Dessous de l’assise','#202024'],['seams','Coutures et liserés','#ff8d22'],
  ['grip','Mousses des poignées','#19191b'],['handle','Métal des poignées','#222225'],
  ['straps','Sangles','#58545a'],['pillow','Petit coussin Therapy','#262529'],
  ['hardware','Boucles et fixations','#444247'],['remote','Télécommande et câble','#252427']
 ];
 const zoneMaterials=new Map(zones.map(([key])=>[key,[]]));
-let ready=false,controls,renderer,scene,camera,tiltGroup,seatGroup,pillow,headStraps=[],pillowOrigin,mode=null,elapsed=0,last=0,spin=false;
+let ready=false,controls,renderer,scene,camera,tiltGroup,seatGroup,rollerCarriage,pillow,headStraps=[],pillowOrigin,mode=null,elapsed=0,last=0,spin=false;
 const tiltPivot=new THREE.Vector3(0,-.155,-.155),seatPivot=new THREE.Vector3(0,-.115,.028);
 const worldToTilt=new THREE.Vector3().copy(tiltPivot).negate();
 const worldToSeat=new THREE.Vector3().copy(seatPivot).negate();
@@ -91,8 +91,13 @@ function addMaterial(mesh,key){
  if(mesh.name.startsWith('Zone_')&&['housing','base','backFrame','seatBottom','handle'].includes(key)){
   source.color.set(zones.find(z=>z[0]===key)[2]);
   source.map=null;source.metalnessMap=null;source.roughnessMap=null;source.vertexColors=false;
-  source.metalness=.26;source.roughness=.69;
+  source.metalness=key==='backFrame'?.55:key==='seatBottom'?0:.26;source.roughness=key==='backFrame'?.43:key==='seatBottom'?.79:.69;
  }
+ // Apply the edition finish to all pieces, except the original silver guide,
+ // whose contrasting metal finish is retained until explicitly recolored.
+ const isSilver=key==='backFrame'&&source.color.getHexString()==='b8b9b6';
+ if(!isSilver)source.color.set(zones.find(zone=>zone[0]===key)[2]);
+ source.map=null;source.vertexColors=false;source.metalnessMap=null;
  mesh.material=source;
  const list=zoneMaterials.get(key);
  list.push({material:mesh.material,color:source.color.clone(),map:source.map,metalness:source.metalness,roughness:source.roughness,metalnessMap:source.metalnessMap});
@@ -115,6 +120,10 @@ function classify(x,z,y,mat){
   return [y>.055&&ax<.263&&z>-.462?'housing':'base','fixed'];
  }
  if(mat.includes('uniform navy upholstery')&&y<-.045&&z>seatUnderside(y)&&z<.065&&ax<.24)return ['seat','seat'];
+ // The original scan has two distinct layers below the cushion: the thin
+ // molded seat shell follows its curved profile; the deeper linkage is metal.
+ const shellFloor=seatUnderside(y);
+ if(!mat.includes('Rear steel')&&y>=-.505&&y<.065&&ax<.24&&z>=shellFloor-.035&&z<=shellFloor+.020)return ['seatBottom','seat'];
  if(mat.includes('Rear steel')&&y>-.025)return ['backFrame','tilt'];
  if(y>-.02&&z>-.088)return ['backFrame','tilt'];
  if(y>.045&&z>=-.145)return ['backFrame','tilt'];
@@ -122,7 +131,7 @@ function classify(x,z,y,mat){
  if(y<.065&&z>-.29){
   const lower=seatUnderside(y);
   if(ax<.228&&z>lower&&z<.028)return ['seat','seat'];
-  return ['seatBottom','seat'];
+  return ['backFrame','seat'];
  }
  return ['backFrame','tilt'];
 }
@@ -176,7 +185,9 @@ function buildSeatCushion(parent){
    positions.push(x,point.y+ny*offset,point.z+nz*offset);
    if(i<rings){
     const a=i*sides+k,b=i*sides+(k+1)%sides;
-    const surface=Math.abs(Math.sin(2*Math.PI*(k+.5)/sides))<.84?edges:k<sides/2?indices:underside;
+    const facing=Math.sin(2*Math.PI*(k+.5)/sides);
+    // The full lower shell, including both lower rounded sidewalls, is one color zone.
+    const surface=facing<0?underside:facing<.84?edges:indices;
     surface.push(a,b,a+sides,b,b+sides,a+sides);
    }
   }
@@ -186,7 +197,8 @@ function buildSeatCushion(parent){
   positions.push(0,p.y,p.z);
   for(let k=0;k<sides;k++){
    const a=i*sides+k,b=i*sides+(k+1)%sides;
-   edges.push(center,i===0?b:a,i===0?a:b);
+   const capSurface=k>=sides/2?underside:edges;
+   capSurface.push(center,i===0?b:a,i===0?a:b);
   }
  }
  const geometry=new THREE.BufferGeometry();
@@ -195,7 +207,7 @@ function buildSeatCushion(parent){
  const edgeGeometry=geometry.clone();edgeGeometry.setIndex(edges);
  const edge=new THREE.Mesh(edgeGeometry,new THREE.MeshStandardMaterial({color:'#293d55',roughness:.8}));addMaterial(edge,'seatEdge');parent.add(edge);
  const bottomGeometry=geometry.clone();bottomGeometry.setIndex(underside);geometry.setIndex(indices);
- const bottom=new THREE.Mesh(bottomGeometry,new THREE.MeshStandardMaterial({color:'#20292e',metalness:.26,roughness:.69}));
+ const bottom=new THREE.Mesh(bottomGeometry,new THREE.MeshStandardMaterial({color:'#181a1b',metalness:0,roughness:.79}));
  bottom.name='Dessous de l’assise';addMaterial(bottom,'seatBottom');parent.add(bottom);
  const material=new THREE.MeshStandardMaterial({color:'#293d55',roughness:.79});
  const cushion=new THREE.Mesh(geometry,material);
@@ -254,7 +266,9 @@ function partition(mesh,parents){
   // Replace the scan's upholstery, including the rear lip previously assigned to the frame.
   const insideCushion=Math.abs(x)<.231 && y<.069 && z>seatUnderside(y)-.016 && z<.032;
   const rearJunction=y>-.028 && y<.069 && z>=-.077;
-  if(key==='seat'||(insideCushion&&!rearJunction))continue;
+  if(key==='seat'||(insideCushion&&!rearJunction&&key!=='seatBottom'))continue;
+  // The scanned linkage is replaced by the reference-based assembly below.
+  if(key==='backFrame'&&assembly==='seat')continue;
   const id=key+'|'+assembly;
   faces.push({id,indices:[a,b,c]});
  }
@@ -268,6 +282,149 @@ function partition(mesh,parents){
   for(const [name,attr] of Object.entries(geom.attributes))g.setAttribute(name,attr);
   g.setIndex(indices);g.computeBoundingSphere();g.computeBoundingBox();
   const part=new THREE.Mesh(g,mesh.material);part.name='Zone_'+id;addMaterial(part,key);parents[assembly].add(part);
+ }
+}
+// Two satin steel rails follow the backrest slope and share the mechanism finish.
+function buildSeatMechanism(parents){
+ const moving=parents.seat, fixed=parents.tilt;
+ rollerCarriage=new THREE.Group();fixed.add(rollerCarriage);
+ const steel=new THREE.MeshStandardMaterial({color:'#171b1f',metalness:.65,roughness:.38});
+ const inox=new THREE.MeshStandardMaterial({color:'#b8b9b6',metalness:.8,roughness:.38});
+ function metal(geometry,parent,name,pos,material=steel){
+  const m=new THREE.Mesh(geometry,material);m.name=name;m.position.copy(pos);
+  addMaterial(m,'backFrame');parent.add(m);return m;
+ }
+ const v=(x,y,z)=>new THREE.Vector3(x,y,z);
+ function beam(a,b,w,d,parent,name){
+  const dir=b.clone().sub(a);
+  const m=metal(new THREE.BoxGeometry(w,dir.length(),d),parent,name,a.clone().add(b).multiplyScalar(.5));
+  m.quaternion.setFromUnitVectors(v(0,1,0),dir.normalize());return m;
+ }
+ // Closed rounded tubular perimeter follows the underside contour, inset from the wooden rim.
+ const contour=[
+  v(-.145,-.169,-.044),v(-.184,-.166,.015),v(-.191,-.15,.12),
+  v(-.191,-.12,.25),v(-.185,-.103,.335),v(-.175,-.123,.392),
+  v(-.14,-.166,.435),v(-.075,-.204,.455),v(0,-.213,.458),
+  v(.075,-.204,.455),v(.14,-.166,.435),v(.175,-.123,.392),
+  v(.185,-.103,.335),v(.191,-.12,.25),v(.191,-.15,.12),
+  v(.184,-.166,.015),v(.145,-.169,-.044),v(0,-.169,-.05)
+ ];
+ const loop=new THREE.CatmullRomCurve3(contour,true,'centripetal');
+ metal(new THREE.TubeGeometry(loop,144,.012,12,true),moving,'Cadre tubulaire périphérique',v(0,0,0));
+ // Transverse flat steel member and two longitudinal reinforcement members.
+ const crossZ=.14,crossY=-.145;
+ beam(v(-.185,crossY,crossZ),v(.185,crossY,crossZ),.026,.018,moving,'Traverse métallique');
+ for(const x of [-.067,.067]){
+  beam(v(x,-.17,-.04),v(x,crossY,crossZ),.022,.017,moving,'Renfort longitudinal');
+ }
+ // The reference has a broad silver transverse slider, a rotating disk and
+ // a fixed-looking double U cradle beneath the moving seat assembly.
+ function box(w,h,d,x,y,z,name,material=steel,parent=fixed){
+  return metal(new THREE.BoxGeometry(w,h,d),parent,name,v(x,y,z),material);
+ }
+ function bolt(x,y,z,name='Vis de fixation'){
+  return metal(new THREE.CylinderGeometry(.0048,.0048,.004,16),fixed,name,v(x,y,z),inox);
+ }
+ const z=.028;
+ box(.19,.012,.17,0,-.165,z,'Platine de fixation du pivot',inox);
+ metal(new THREE.CylinderGeometry(.079,.079,.014,64),fixed,'Disque circulaire du pivot',v(0,-.179,z),inox);
+ metal(new THREE.CylinderGeometry(.05,.05,.009,48),fixed,'Flasque du pivot',v(0,-.19,z),inox);
+ box(.37,.022,.05,0,-.197,z,'Corps de la glissière transversale',inox);
+ box(.37,.009,.012,0,-.21,z-.023,'Rail inférieur',inox);
+ box(.365,.009,.012,0,-.21,z+.023,'Rail supérieur',inox);
+ box(.34,.006,.014,0,-.215,z,'Crémaillère métallique',steel);
+ for(let i=0;i<55;i++){
+  box(.0024,.003,.012,-.163+i*.006,-.219,z,'Dent de la crémaillère',inox);
+ }
+ for(const x of [-.186,.186]){
+  box(.012,.026,.057,x,-.199,z,'Butée du rail',steel);
+ }
+ box(.255,.012,.098,-.018,-.226,z,'Platine frontale du chariot',inox);
+ box(.23,.012,.027,-.018,-.241,z-.035,'Contre-plaque de guidage',inox);
+ for(const x of [-.124,-.082,-.035,.015,.06,.098]){
+  for(const dz of [-.036,.036])bolt(x,-.234,z+dz);
+ }
+ // Continuous folded U-shaped supports: rounded bends, flat rectangular
+ // steel sections and visibly open upper ends, as on the prototype.
+ const path=[
+  v(0,-.231,.053),v(0,-.26,.053),v(0,-.303,.053),v(0,-.324,.037),
+  v(0,-.332,.012),v(0,-.331,-.033),v(0,-.318,-.065),v(0,-.287,-.10),v(0,-.235,-.125),v(0,-.18,-.135),v(0,-.14,-.121)
+ ];
+ for(const x of [-.076,.076]){
+  const curve=new THREE.CatmullRomCurve3(path.map((p,i)=>v(x+Math.sign(x)*.04*Math.max(0,(i-7)/3),p.y,p.z)),false,'centripetal');
+  const sections=48,positions=[],indices=[];
+  for(let i=0;i<=sections;i++){
+   const p=curve.getPointAt(i/sections),t=curve.getTangentAt(i/sections);
+   const n=v(0,-t.z,t.y).normalize();
+   for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+    const q=p.clone().add(v(a*.018,0,0)).addScaledVector(n,b*.012);
+    positions.push(q.x,q.y,q.z);
+   }
+   if(i<sections)for(let k=0;k<4;k++){
+    const a=4*i+k,b=4*i+(k+1)%4;indices.push(a,b,a+4,b,b+4,a+4);
+   }
+  }
+  // Leave the upper end open and close only the return end.
+  const e=4*sections;indices.push(e,e+1,e+2,e,e+2,e+3);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const arm=metal(geo,fixed,'Support métallique en U',v(0,0,0));
+  arm.material.side=THREE.DoubleSide;
+  box(.027,.005,.017,x,-.238,.053,'Fond du profilé',steel);
+  bolt(x,-.239,.053,'Boulon du support');
+ }
+ box(.122,.012,.091,0,-.305,-.02,'Capot central entre les supports',steel);
+ for(const x of [-.16,0,.16]){
+  metal(new THREE.CylinderGeometry(.0048,.0048,.004,16),moving,'Fixation de la traverse',v(x,-.157,crossZ),inox);
+ }
+ // The small roller block translates along the stationary guide; the seat turns
+ // around this block, not around the whole silver assembly.
+ box(.05,.022,.054,0,-.175,z,'Chariot mobile à roulettes',steel,rollerCarriage);
+ for(const x of [-.016,.016])for(const dz of [-.019,.019]){
+  const wheel=metal(new THREE.CylinderGeometry(.009,.009,.009,20),rollerCarriage,'Roulette de guidage',v(x,-.184,z+dz),steel);
+  wheel.rotation.x=Math.PI/2;
+ }
+ box(.075,.021,.075,0,-.153,z,'Fixation mobile de l’assise',steel,moving);
+}
+function buildBackRails(parent){
+ const material=new THREE.MeshStandardMaterial({color:'#171b1f',metalness:.65,roughness:.4});
+ const fastener=new THREE.MeshStandardMaterial({color:'#b9bdc0',metalness:.85,roughness:.29});
+ for(const side of [-1,1]){
+  const x=side*.116;
+  const start=new THREE.Vector3(x,-.063,-.194+.55*.063);
+  const end=new THREE.Vector3(x,.365,-.194-.55*.365);
+  const axis=end.clone().sub(start),length=axis.length();
+  const group=new THREE.Group();
+  group.position.copy(start);
+  group.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
+  parent.add(group);
+  // Wide rectangular steel profiles with rounded upper corners, as on the prototype.
+  const w=.051,r=.013,depth=.022;
+  const shape=new THREE.Shape();
+  shape.moveTo(-w/2,0);shape.lineTo(w/2,0);
+  shape.lineTo(w/2,length-r);shape.quadraticCurveTo(w/2,length,w/2-r,length);
+  shape.lineTo(-w/2+r,length);shape.quadraticCurveTo(-w/2,length,-w/2,length-r);
+  shape.lineTo(-w/2,0);
+  const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:.0015,bevelSize:.0015,bevelSegments:2,steps:1,curveSegments:8});
+  geo.translate(0,0,-depth/2);
+  const rail=new THREE.Mesh(geo,material);
+  rail.name='Profilé métallique du dossier '+(side<0?'gauche':'droite');
+  addMaterial(rail,'backFrame');group.add(rail);
+  const sleeve=new THREE.Mesh(new THREE.BoxGeometry(.058,.12,.034),material);
+  sleeve.position.set(0,.089,-.007);addMaterial(sleeve,'backFrame');group.add(sleeve);
+  for(const y of [length-.025,.135,.045]){
+   const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.003,16),fastener);
+   bolt.rotation.x=Math.PI/2;bolt.position.set(0,y,y> .15?-.013:-.026);
+   addMaterial(bolt,'hardware');group.add(bolt);
+  }
+  // Short angled lower connection follows the mechanism instead of floating above it.
+  const a=new THREE.Vector3(x,-.14,-.121),b=start.clone();
+  const d=b.clone().sub(a);
+  const bracket=new THREE.Mesh(new THREE.BoxGeometry(.058,d.length()+.018,.036),material);
+  bracket.position.copy(a).add(b).multiplyScalar(.5);
+  bracket.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  addMaterial(bracket,'backFrame');parent.add(bracket);
  }
 }
 function route(name){
@@ -291,6 +448,8 @@ async function loadModel(parents){
  const buf=await new Blob(chunks).arrayBuffer();if(buf.byteLength!==3444820)throw Error('Modèle incomplet');
  const gltf=await new GLTFLoader().parseAsync(buf,'');gltf.scene.updateMatrixWorld(true);
  buildSeatCushion(parents.seat);
+ buildSeatMechanism(parents);
+ buildBackRails(parents.tilt);
  const children=[...gltf.scene.children];
  for(const node of children){
   if(node.name.startsWith('tripo_node')||node.name.startsWith('tripo node')){
@@ -355,7 +514,6 @@ async function loadModel(parents){
  // The attachment position is expressed in the original world coordinates of the model.
  if(!pillow||headStraps.length<2)throw Error('Éléments de réglage manquants');
 }
-// Object-space print stays registered to the removable cushion as it moves.
 function installPrint(){
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
  const ctx=canvas.getContext('2d');ctx.textAlign='center';ctx.textBaseline='middle';
@@ -415,13 +573,14 @@ function installPrint(){
 function setColor(key,hex){
  for(const entry of zoneMaterials.get(key)){
   const m=entry.material;
-  
   m.color.set(hex);m.map=null;
   if(entry.map&&m.metalnessMap){m.metalnessMap=null;m.metalness=['base','backFrame','seatBottom','handle','hardware'].includes(key)?.35:0;m.roughness=.72}
   m.needsUpdate=true;
  }
 }
-function restoreColors(){for(const [key,,hex] of zones){chosen[key]=hex;setColor(key,hex)}}
+function restoreColors(){
+ for(const [key,,hex] of zones){chosen[key]=hex;for(const e of zoneMaterials.get(key)){const m=e.material;if(m.map&&m.map!==e.map)m.map.dispose();m.color.copy(e.color);m.map=e.map;m.metalness=e.metalness;m.roughness=e.roughness;m.metalnessMap=e.metalnessMap;m.needsUpdate=true}}
+}
 const chosen=Object.fromEntries(zones.map(([key,,hex])=>[key,hex]));
 function buildColors(){
  const box=$('colors');
@@ -461,7 +620,9 @@ function applyPose(tilt,seat){
  const angle=THREE.MathUtils.degToRad(82)*s*travel*travel;
  seatGroup.rotation.y=angle;
  seatGroup.position.copy(seatPivot);
- seatGroup.position.x+=.28*s;
+ const lateralTravel=.145*s;
+ seatGroup.position.x+=lateralTravel;
+ if(rollerCarriage)rollerCarriage.position.x=lateralTravel;
  $('tilt').value=String(Math.round(tilt));$('seat').value=String(Math.round(seat));
  $('tiltValue').textContent=Math.round(tilt)+'°';$('seatValue').textContent=Math.abs(seat)<1?'Centre':(seat<0?'Gauche ':'Droite ')+Math.round(Math.abs(seat))+' %';
 }
@@ -487,7 +648,7 @@ function bind(){
 buildColors();bind();
 try{
  const {tiltContent,seatContent}=setup();await loadModel({fixed:scene,tilt:tiltContent,seat:seatContent});
- restoreColors();installPrint();ready=true;loading.hidden=true;status.textContent='Glissez pour pivoter · Molette ou pincement pour zoomer';document.querySelectorAll('button,input').forEach(n=>n.disabled=false);applyPose(0,0);requestAnimationFrame(frame);
+ installPrint();ready=true;loading.hidden=true;status.textContent='Glissez pour pivoter · Molette ou pincement pour zoomer';document.querySelectorAll('button,input').forEach(n=>n.disabled=false);applyPose(0,0);requestAnimationFrame(frame);
 }catch(error){loading.textContent='Impossible de charger le fauteuil. Rechargez la page.';console.error(error)}
 </script>
 </body>

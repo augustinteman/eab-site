@@ -174,7 +174,9 @@ function buildSeatCushion(parent){
    positions.push(x,point.y+ny*offset,point.z+nz*offset);
    if(i<rings){
     const a=i*sides+k,b=i*sides+(k+1)%sides;
-    const surface=Math.abs(Math.sin(2*Math.PI*(k+.5)/sides))<.84?edges:k<sides/2?indices:underside;
+    const facing=Math.sin(2*Math.PI*(k+.5)/sides);
+    // The full lower shell, including both lower rounded sidewalls, is one color zone.
+    const surface=facing<0?underside:facing<.84?edges:indices;
     surface.push(a,b,a+sides,b,b+sides,a+sides);
    }
   }
@@ -184,7 +186,8 @@ function buildSeatCushion(parent){
   positions.push(0,p.y,p.z);
   for(let k=0;k<sides;k++){
    const a=i*sides+k,b=i*sides+(k+1)%sides;
-   edges.push(center,i===0?b:a,i===0?a:b);
+   const capSurface=k>=sides/2?underside:edges;
+   capSurface.push(center,i===0?b:a,i===0?a:b);
   }
  }
  const geometry=new THREE.BufferGeometry();
@@ -193,7 +196,7 @@ function buildSeatCushion(parent){
  const edgeGeometry=geometry.clone();edgeGeometry.setIndex(edges);
  const edge=new THREE.Mesh(edgeGeometry,new THREE.MeshStandardMaterial({color:'#293d55',roughness:.8}));addMaterial(edge,'seatEdge');parent.add(edge);
  const bottomGeometry=geometry.clone();bottomGeometry.setIndex(underside);geometry.setIndex(indices);
- const bottom=new THREE.Mesh(bottomGeometry,new THREE.MeshStandardMaterial({color:'#20292e',metalness:.26,roughness:.69}));
+ const bottom=new THREE.Mesh(bottomGeometry,new THREE.MeshStandardMaterial({color:'#20292e',metalness:0,roughness:.79}));
  bottom.name='Dessous de l’assise';addMaterial(bottom,'seatBottom');parent.add(bottom);
  const material=new THREE.MeshStandardMaterial({color:'#293d55',roughness:.79});
  const cushion=new THREE.Mesh(geometry,material);

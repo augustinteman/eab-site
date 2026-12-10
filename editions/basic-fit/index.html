@@ -18,7 +18,7 @@
 </section>
 <aside class="sidebar">
 <section class="panel"><h2>Personnaliser les couleurs</h2><p class="muted">Choisissez une pièce, puis une teinte.</p><div id="colors"></div><button disabled id="restoreColors" class="action reset">Couleurs d’origine</button></section>
-<section class="panel"><h2>Marquage du coussin</h2><div class="range"><label for="logoX">Position horizontale</label><input disabled id="logoX" type="range" min="-100" max="100" value="0"></div><div class="range"><label for="logoY">Hauteur</label><input disabled id="logoY" type="range" min="-100" max="100" value="0"></div><div class="range"><label for="logoSize">Taille</label><input disabled id="logoSize" type="range" min="55" max="100" value="85"></div><button disabled id="logoReset" class="action">Recentrer le marquage</button></section><section class="panel"><h2>Coussin amovible</h2><p class="muted">Ajustez la hauteur sur le dossier et la position sur sa sangle.</p><div class="range"><label for="pillowHeight">Hauteur <output id="heightValue">Position haute</output></label><input disabled id="pillowHeight" type="range" min="0" max="100" value="100"></div><div class="range"><label for="pillowSide">Déplacement latéral <output id="sideValue">Centre</output></label><input disabled id="pillowSide" type="range" min="-100" max="100" value="0"></div><button disabled class="action" id="restorePillow">Position d’origine</button></section>
+<section class="panel"><h2>Marquage du coussin</h2><div class="range"><label for="logoX">Position horizontale</label><input disabled id="logoX" type="range" min="-100" max="100" value="0"></div><div class="range"><label for="logoY">Hauteur</label><input disabled id="logoY" type="range" min="-100" max="100" value="0"></div><div class="range"><label for="logoSize">Taille</label><input disabled id="logoSize" type="range" min="55" max="100" value="85"></div><button disabled id="logoReset" class="action">Recentrer le marquage</button></section><section class="panel"><h2>Marquage du capot du lest</h2><p class="muted">Utilisez la vue Dos pour ajuster le marquage.</p><div class="range"><label for="capLogoX">Position horizontale</label><input disabled id="capLogoX" type="range" min="-100" max="100" value="0"></div><div class="range"><label for="capLogoY">Hauteur</label><input disabled id="capLogoY" type="range" min="-100" max="100" value="0"></div><div class="range"><label for="capLogoSize">Taille</label><input disabled id="capLogoSize" type="range" min="55" max="100" value="85"></div><button disabled id="capLogoReset" class="action">Recentrer sur le capot</button></section><section class="panel"><h2>Coussin amovible</h2><p class="muted">Ajustez la hauteur sur le dossier et la position sur sa sangle.</p><div class="range"><label for="pillowHeight">Hauteur <output id="heightValue">Position haute</output></label><input disabled id="pillowHeight" type="range" min="0" max="100" value="100"></div><div class="range"><label for="pillowSide">Déplacement latéral <output id="sideValue">Centre</output></label><input disabled id="pillowSide" type="range" min="-100" max="100" value="0"></div><button disabled class="action" id="restorePillow">Position d’origine</button></section>
 <section class="panel"><h2>Le fauteuil en mouvement</h2><p class="muted">Démonstrations 3D du fonctionnement de l’inclinaison globale et de la mobilité latérale de l’assise.</p><div class="movement"><button disabled id="demoTilt">Inclinaison</button><button disabled id="demoSeat">Mobilité</button></div><div class="range"><label for="tilt">Inclinaison <output id="tiltValue">0°</output></label><input disabled id="tilt" type="range" min="0" max="120" value="0"></div><div class="range"><label for="seat">Pivot de l’assise <output id="seatValue">Centre</output></label><input disabled id="seat" type="range" min="-100" max="100" value="0"></div><button disabled class="action reset" id="stop">Arrêter / position initiale</button></section>
 <p class="footer">Proposition de design indépendante pour Basic-Fit. Les courses et les mouvements sont représentés à titre visuel, selon les références disponibles.</p>
 </aside>
@@ -37,7 +37,7 @@ const zones=[
  ['back','Coussin du dossier','#29282c'],['backRear','Dos du dossier','#202024'],
  ['backFrame','Support métallique du dossier','#202024'],['seat','Coussin de l’assise','#29282c'],
  ['seatBottom','Structure sous l’assise','#202024'],['seams','Coutures et liserés','#ff8d22'],
- ['grip','Mousses des poignées','#343236'],['handle','Métal des poignées','#222225'],
+ ['grip','Mousses des poignées','#19191b'],['handle','Métal des poignées','#222225'],
  ['straps','Sangles','#58545a'],['pillow','Petit coussin Therapy','#262529'],
  ['hardware','Boucles et fixations','#444247'],['remote','Télécommande et câble','#252427']
 ];
@@ -73,7 +73,9 @@ function setView(view){
  const distance=stage.clientWidth/stage.clientHeight<.83?1.16:1;
  camera.position.set(...positions[view]).multiplyScalar(distance);controls.target.set(0,-.035,0);controls.update();
 }
+const editionParts={housing:[],grip:[]};
 function addMaterial(mesh,key){
+ if(editionParts[key])editionParts[key].push(mesh);
  const source=mesh.material.clone();
  if(key==='grip'||key==='back'){
   source.color.set(zones.find(zone=>zone[0]===key)[2]);
@@ -378,6 +380,36 @@ function installPrint(){
    shader.fragmentShader='varying vec3 bfPos; varying vec3 bfNormal; uniform sampler2D bfInk; uniform vec2 bfCenter,bfSize;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nvec2 uvPrint=(bfPos.xy-bfCenter)/bfSize+0.5; if(bfNormal.z>0.45 && all(greaterThanEqual(uvPrint,vec2(0.))) && all(lessThanEqual(uvPrint,vec2(1.)))){vec4 printColor=texture2D(bfInk,uvPrint);diffuseColor.rgb=mix(diffuseColor.rgb,printColor.rgb,printColor.a);}');
   };m.needsUpdate=true;
  });
+ // The rear shell is split into material batches; project in one shared model frame.
+ const capSize={value:new THREE.Vector2()},capCenter={value:new THREE.Vector2()};
+ function positionCap(){
+  const width=.185*Number($('capLogoSize').value)/100;
+  capSize.value.set(width,width/4);
+  capCenter.value.set((.205-width*.5)*Number($('capLogoX').value)/100,-.323+.064*Number($('capLogoY').value)/100);
+ }
+ positionCap();
+ for(const id of ['capLogoX','capLogoY','capLogoSize'])$(id).addEventListener('input',positionCap);
+ $('capLogoReset').onclick=()=>{$('capLogoX').value=0;$('capLogoY').value=0;$('capLogoSize').value=85;positionCap()};
+ for(const mesh of editionParts.housing){
+  const material=mesh.material;
+  material.customProgramCacheKey=()=>'bf-housing-print';
+  material.onBeforeCompile=shader=>{
+   Object.assign(shader.uniforms,{capInk:{value:ink},capSize,capCenter});
+   shader.vertexShader='varying vec3 capPos,capN;\\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\ncapPos=position;capN=normal;');
+   shader.fragmentShader='varying vec3 capPos,capN;uniform sampler2D capInk;uniform vec2 capSize,capCenter;\\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\\nvec2 labelUV=(vec2(-capPos.x,capPos.y)-capCenter)/capSize+0.5;if(capN.z< -0.35 && all(greaterThanEqual(labelUV,vec2(0.0))) && all(lessThanEqual(labelUV,vec2(1.0)))){vec4 inkColor=texture2D(capInk,labelUV);diffuseColor.rgb=mix(diffuseColor.rgb,inkColor.rgb,inkColor.a);}');
+  };material.needsUpdate=true;
+ }
+ for(const mesh of editionParts.grip){
+  mesh.geometry.computeBoundingBox();
+  const bounds=mesh.geometry.boundingBox;
+  const extent={value:new THREE.Vector2(bounds.min.z,Math.max(.00001,bounds.max.z-bounds.min.z))};
+  mesh.material.customProgramCacheKey=()=>'bf-grip-trim';
+  mesh.material.onBeforeCompile=shader=>{
+   shader.uniforms.gripExtent=extent;
+   shader.vertexShader='varying float gripDepth;\\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\ngripDepth=position.z;');
+   shader.fragmentShader='varying float gripDepth;uniform vec2 gripExtent;\\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\\nfloat t=(gripDepth-gripExtent.x)/gripExtent.y;float stripe=smoothstep(.755,.762,t)*(1.0-smoothstep(.805,.812,t));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.0,.191,0.0),stripe);');
+  };mesh.material.needsUpdate=true;
+ }
  $('logoReset').onclick=()=>{for(const id of ['logoX','logoY','logoSize']){$(id).value=id==='logoSize'?85:0;$(id).dispatchEvent(new Event('input'))}};
 }
 function setColor(key,hex){

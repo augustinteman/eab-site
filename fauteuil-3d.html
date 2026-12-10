@@ -354,8 +354,8 @@ async function loadModel(parents){
     return portions;
     };
     // Cut a single fine seam directly into the shared cushion/back-panel boundary.
-    const [fabric,rest]=splitAt(triangle,.0009);
-    const [thread,rear]=splitAt(rest,-.0009);
+    const [fabric,rest]=splitAt(triangle,.001);
+    const [thread,rear]=splitAt(rest,-.001);
     emitPolygon(fabric,faces[0]);
     emitPolygon(thread,faces[2]);
     emitPolygon(rear,faces[1]);

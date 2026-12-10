@@ -7,7 +7,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f0f2f1;color:#233132;font:15px/1.45 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}button:disabled,input:disabled{opacity:.45;cursor:wait}button:focus-visible,input:focus-visible{outline:2px solid #467e7b;outline-offset:3px}header{display:flex;justify-content:space-between;align-items:center;padding:20px clamp(18px,4vw,56px);border-bottom:1px solid #d8e0de}header strong{letter-spacing:.17em;font-size:23px}header small{font-size:12px;color:#607674;letter-spacing:.12em}main{max-width:1540px;margin:auto;padding:clamp(14px,3vw,40px);display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,355px);gap:22px;align-items:start}.view{position:sticky;top:16px;background:#e0e5e3;border:1px solid #cfdbd7;border-radius:24px;overflow:hidden}#stage{position:relative;background:radial-gradient(ellipse at 48% 38%,#f7f8f6,#d3dddb 78%);height:clamp(400px,68vh,820px)}canvas{width:100%;height:100%;display:block;touch-action:none}.heading{position:absolute;top:24px;left:24px;pointer-events:none;max-width:80%}.heading small{letter-spacing:.14em;font-weight:600;color:#57706c}.heading h1{font-size:clamp(25px,3.5vw,44px);line-height:1.04;letter-spacing:-.045em;margin:6px 0;font-weight:550}.status{position:absolute;bottom:14px;left:16px;right:16px;text-align:center;color:#415854;font-size:12px;pointer-events:none}.actions{padding:12px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #cfdbd7;background:#e9eeeb}.actions button,.action{border-radius:30px;border:1px solid #aebfbb;background:#f7f9f7;color:#314d49;padding:9px 14px;font-size:12px;font-weight:600}.actions button.active,.primary{background:#315650!important;color:white!important;border-color:#315650!important}.sidebar{display:flex;flex-direction:column;gap:16px}.panel{background:#fff;border:1px solid #d6dfdb;border-radius:20px;padding:20px}.panel h2{font-size:18px;margin:0 0 5px;font-weight:650;letter-spacing:-.025em}.muted{font-size:12px;color:#657672;margin:0 0 14px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:45px;border-bottom:1px solid #eef1ef}.row:last-child{border-bottom:0}.row label{font-size:13px;font-weight:500}.pick{display:flex;align-items:center;gap:6px}input[type=color]{width:36px;height:30px;border:1px solid #d3ddda;border-radius:8px;padding:2px;background:#fff;cursor:pointer}.swatch{width:20px;height:20px;border-radius:50%;border:1px solid #b9c5c1;padding:0;flex:none}.range{margin:12px 0}.range label{display:flex;justify-content:space-between;font-size:13px;gap:10px}.range input{width:100%;accent-color:#315650;margin:9px 0}.movement{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}.movement button{background:#f2f5f3;border:1px solid #d3dfd9;color:#314d49;border-radius:12px;padding:10px 8px;font-size:12px;font-weight:650}.movement button.active{color:white;background:#315650;border-color:#315650}.footer{font-size:11px;color:#657672;padding:2px 6px}.reset{width:100%;margin-top:14px}output{font-variant-numeric:tabular-nums;color:#4b6760}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#edf1ef;color:#415854;font-size:14px}#loading[hidden]{display:none}@media(max-width:810px){main{grid-template-columns:1fr;gap:14px}.view{position:relative;top:0}#stage{height:clamp(340px,58vh,560px)}.heading{top:17px;left:17px}header{padding:14px 20px}.panel{padding:18px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
-</style>
+#colors{display:grid;gap:.55rem}#colors select,#hexCode{font:inherit;padding:.6rem;border:1px solid #b5c3c0;border-radius:10px;width:100%}#palette{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#palette button{font-size:.74rem;background:transparent;color:inherit;padding:5px 1px;border:1px solid transparent;border-radius:8px}#palette button::before{content:'';display:block;margin:auto auto 3px;width:24px;height:24px;border-radius:50%;background:var(--swatch);border:1px solid #aeb8b5}#palette button[aria-pressed=true]{border-color:#516867}#freeColor{width:100%;height:34px}</style>
 </head>
 <body>
 <header><strong>E.L.A.B.</strong><small>THERAPY / CONFIGURATEUR 3D</small></header>
@@ -17,8 +17,8 @@
 <div class="actions"><button disabled id="front">Vue ¾</button><button disabled id="side">Profil</button><button disabled id="rear">Dos</button><button disabled id="spin">Rotation 360°</button><button disabled id="zoomIn">Zoom +</button><button disabled id="zoomOut">Zoom −</button></div>
 </section>
 <aside class="sidebar">
-<section class="panel"><h2>Personnaliser les couleurs</h2><p class="muted">Chaque élément se règle séparément. Cliquez sur le carré pour choisir n’importe quelle couleur.</p><div id="colors"></div><button disabled id="restoreColors" class="action reset">Couleurs d’origine</button></section>
-<section class="panel"><h2>Coussin amovible</h2><p class="muted">Ajustez la hauteur sur le dossier et la position sur sa sangle.</p><div class="range"><label for="pillowHeight">Hauteur <output id="heightValue">Position haute</output></label><input disabled id="pillowHeight" type="range" min="0" max="100" value="100"></div><div class="range"><label for="pillowSide">Déplacement latéral <output id="sideValue">Centre</output></label><input disabled id="pillowSide" type="range" min="-100" max="100" value="0"></div><button disabled class="action" id="restorePillow">Position d’origine</button></section>
+<section class="panel"><h2>Personnaliser les couleurs</h2><p class="muted">Choisissez une pièce, puis une teinte.</p><div id="colors"></div><button disabled id="restoreColors" class="action reset">Couleurs d’origine</button></section>
+<section class="panel"><h2>Épaisseur des coussins</h2><div class="range"><label for="seatThickness">Assise <output id="seatAmount">100 %</output></label><input disabled id="seatThickness" type="range" min="75" max="140" step="1" value="100"></div><div class="range"><label for="backThickness">Dossier <output id="backAmount">100 %</output></label><input disabled id="backThickness" type="range" min="75" max="140" step="1" value="100"></div></section><section class="panel"><h2>Coussin amovible</h2><p class="muted">Ajustez la hauteur sur le dossier et la position sur sa sangle.</p><div class="range"><label for="pillowHeight">Hauteur <output id="heightValue">Position haute</output></label><input disabled id="pillowHeight" type="range" min="0" max="100" value="100"></div><div class="range"><label for="pillowSide">Déplacement latéral <output id="sideValue">Centre</output></label><input disabled id="pillowSide" type="range" min="-100" max="100" value="0"></div><button disabled class="action" id="restorePillow">Position d’origine</button></section>
 <section class="panel"><h2>Le fauteuil en mouvement</h2><p class="muted">Démonstrations 3D du fonctionnement de l’inclinaison globale et de la mobilité latérale de l’assise.</p><div class="movement"><button disabled id="demoTilt">Inclinaison</button><button disabled id="demoSeat">Mobilité</button></div><div class="range"><label for="tilt">Inclinaison <output id="tiltValue">0°</output></label><input disabled id="tilt" type="range" min="0" max="120" value="0"></div><div class="range"><label for="seat">Pivot de l’assise <output id="seatValue">Centre</output></label><input disabled id="seat" type="range" min="-100" max="100" value="0"></div><button disabled class="action reset" id="stop">Arrêter / position initiale</button></section>
 <p class="footer">Maquette de présentation. Les courses et les mouvements sont représentés à titre visuel, selon les références disponibles.</p>
 </aside>
@@ -31,7 +31,9 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const $=id=>document.getElementById(id);
 const stage=$('stage'), status=$('status'), loading=$('loading');
+const thicknessMeshes={seat:[],back:[]};
 const zones=[
+ ['backEdge','Bordure du dossier','#293d55'],['seatEdge','Bordure de l’assise','#293d55'],
  ['housing','Capot du lest','#24292c'],['base','Pieds et châssis','#171c20'],
  ['back','Coussin du dossier','#293d55'],['backRear','Dos du dossier','#181a1b'],
  ['backFrame','Support métallique du dossier','#171b1f'],['seat','Coussin de l’assise','#293d55'],
@@ -162,7 +164,7 @@ function buildSeatCushion(parent){
   [.473,-.204,.190],[.477,-.214,.157],[.478,-.218,.094]
  ];
  const curve=new THREE.CatmullRomCurve3(profile.map(([depth,height,width])=>new THREE.Vector3(width,height,depth)));
- const positions=[],indices=[],underside=[],rings=96,sides=64;
+ const positions=[],expanded=[],edges=[],indices=[],underside=[],rings=96,sides=64;
  for(let i=0;i<=rings;i++){
   const t=i/rings,point=curve.getPoint(t),dir=curve.getTangent(t);
   const length=Math.hypot(dir.z,dir.y),ny=dir.z/length,nz=-dir.y/length;
@@ -171,9 +173,10 @@ function buildSeatCushion(parent){
    const x=point.x*Math.sign(c)*Math.abs(c)**.32;
    const offset=.016*Math.sign(s)*Math.abs(s)**.64;
    positions.push(x,point.y+ny*offset,point.z+nz*offset);
+   expanded.push(0,ny*(offset+.016),nz*(offset+.016));
    if(i<rings){
     const a=i*sides+k,b=i*sides+(k+1)%sides;
-    const surface=k<sides/2?indices:underside;
+    const surface=Math.abs(Math.sin(2*Math.PI*(k+.5)/sides))<.55?edges:k<sides/2?indices:underside;
     surface.push(a,b,a+sides,b,b+sides,a+sides);
    }
   }
@@ -181,21 +184,24 @@ function buildSeatCushion(parent){
  for(const i of [0,rings]){
   const p=curve.getPoint(i/rings),center=positions.length/3;
   positions.push(0,p.y,p.z);
+  const dir=curve.getTangent(i/rings),len=Math.hypot(dir.y,dir.z);expanded.push(0,.016*dir.z/len,-.016*dir.y/len);
   for(let k=0;k<sides;k++){
    const a=i*sides+k,b=i*sides+(k+1)%sides;
-   const surface=k<sides/2?indices:underside;
-   surface.push(center,i===0?b:a,i===0?a:b);
+   edges.push(center,i===0?b:a,i===0?a:b);
   }
  }
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
- geometry.setIndex(indices.concat(underside));geometry.computeVertexNormals();
+ geometry.morphTargetsRelative=true;geometry.morphAttributes.position=[new THREE.Float32BufferAttribute(expanded,3)];
+ geometry.setIndex(indices.concat(underside,edges));geometry.computeVertexNormals();
+ const edgeGeometry=geometry.clone();edgeGeometry.setIndex(edges);
+ const edge=new THREE.Mesh(edgeGeometry,new THREE.MeshStandardMaterial({color:'#293d55',roughness:.8}));addMaterial(edge,'seatEdge');parent.add(edge);
  const bottomGeometry=geometry.clone();bottomGeometry.setIndex(underside);geometry.setIndex(indices);
  const bottom=new THREE.Mesh(bottomGeometry,new THREE.MeshStandardMaterial({color:'#20292e',metalness:.26,roughness:.69}));
  bottom.name='Dessous de l’assise';addMaterial(bottom,'seatBottom');parent.add(bottom);
  const material=new THREE.MeshStandardMaterial({color:'#293d55',roughness:.79});
  const cushion=new THREE.Mesh(geometry,material);
- cushion.name='Coussin continu de l’assise';addMaterial(cushion,'seat');parent.add(cushion);
+ cushion.name='Coussin continu de l’assise';addMaterial(cushion,'seat');parent.add(cushion);thicknessMeshes.seat.push(edge,bottom,cushion);
 }
 // Keep fine scan detail. Reassign only small patches fully surrounded by another assembly.
 function reconnectPatches(faces,position){
@@ -354,8 +360,8 @@ async function loadModel(parents){
     return portions;
     };
     // Cut a single fine seam directly into the shared cushion/back-panel boundary.
-    const [fabric,rest]=splitAt(triangle,.001);
-    const [thread,rear]=splitAt(rest,-.001);
+    const [fabric,rest]=splitAt(triangle,.024);
+    const [thread,rear]=splitAt(rest,0);
     emitPolygon(fabric,faces[0]);
     emitPolygon(thread,faces[2]);
     emitPolygon(rear,faces[1]);
@@ -370,9 +376,14 @@ async function loadModel(parents){
    const rearCover=new THREE.Mesh(surface(faces[1]),node.material);
    addMaterial(rearCover,'backRear');
    parents.tilt.add(rearCover);
-   const seamMaterial=new THREE.MeshStandardMaterial({color:'#f0eee9',roughness:.94,metalness:0});
+   const seamMaterial=new THREE.MeshStandardMaterial({color:'#293d55',roughness:.94,metalness:0});
    const edgeCover=new THREE.Mesh(surface(faces[2]),seamMaterial);
-   addMaterial(edgeCover,'seams');
+   addMaterial(edgeCover,'backEdge');
+   for(const mesh of [node,rearCover,edgeCover]){
+    const pos=mesh.geometry.attributes.position,delta=[];
+    for(let i=0;i<pos.count;i++)delta.push(0,0,Math.max(0,pos.getZ(i)+.17+.55*pos.getY(i)));
+    mesh.geometry.morphTargetsRelative=true;mesh.geometry.morphAttributes.position=[new THREE.Float32BufferAttribute(delta,3)];mesh.updateMorphTargets();thicknessMeshes.back.push(mesh);
+   }
    parents.tilt.add(edgeCover);
 
   }
@@ -404,16 +415,26 @@ function setColor(key,hex){
  }
 }
 function restoreColors(){
- for(const [key,,hex] of zones){$('color-'+key).value=hex;for(const e of zoneMaterials.get(key)){const m=e.material;if(m.map&&m.map!==e.map)m.map.dispose();m.color.copy(e.color);m.map=e.map;m.metalness=e.metalness;m.roughness=e.roughness;m.metalnessMap=e.metalnessMap;m.needsUpdate=true}}
+ for(const [key,,hex] of zones){chosen[key]=hex;for(const e of zoneMaterials.get(key)){const m=e.material;if(m.map&&m.map!==e.map)m.map.dispose();m.color.copy(e.color);m.map=e.map;m.metalness=e.metalness;m.roughness=e.roughness;m.metalnessMap=e.metalnessMap;m.needsUpdate=true}}
 }
+const chosen=Object.fromEntries(zones.map(([key,,hex])=>[key,hex]));
 function buildColors(){
- for(const [key,label,hex] of zones){
-  const row=document.createElement('div');row.className='row';const lab=document.createElement('label');lab.htmlFor='color-'+key;lab.textContent=label;
-  const pick=document.createElement('div');pick.className='pick';
-  const presets=key==='seams'||key==='backRear'?['#ece9e3','#909c9a','#20262c']:key==='straps'?['#737d87','#25292e','#d2cdc1']:['#293d55','#294f49','#d2c8b8'];
-  for(const color of presets){const b=document.createElement('button');b.disabled=true;b.className='swatch';b.style.background=color;b.title=color;b.setAttribute('aria-label',label+' '+color);b.onclick=()=>{const inp=$('color-'+key);inp.value=color;setColor(key,color)};pick.append(b)}
-  const input=document.createElement('input');input.type='color';input.id='color-'+key;input.value=hex;input.disabled=true;input.oninput=()=>setColor(key,input.value);pick.append(input);row.append(lab,pick);$('colors').append(row);
+ const box=$('colors');
+ box.innerHTML='<label for="piece">Pièce à personnaliser</label><select id="piece"></select><div id="palette"></div><label for="freeColor">Couleur libre</label><input type="color" id="freeColor"><label for="hexCode">Code couleur</label><input id="hexCode" maxlength="7" placeholder="#293d55"><button type="button" class="action" id="match">Appliquer aussi aux deux coussins et à leurs bordures</button>';
+ const piece=$('piece'),free=$('freeColor'),hex=$('hexCode');
+ for(const [key,label] of zones)piece.add(new Option(label,key));
+ piece.value='backEdge';
+ const palette={Marine:'#293d55',Bleu:'#4274a5',Ciel:'#8dc9df',Sauge:'#94ac97',Forêt:'#294f49',Sable:'#d2c8b8',Ivoire:'#eeeae4',Blanc:'#ffffff',Gris:'#909c9a',Anthracite:'#24292c',Noir:'#101010',Terracotta:'#ae614c',Bordeaux:'#833d50',Rose:'#ce92a8',Prune:'#77577e',Ocre:'#c89645'};
+ function sync(){free.value=hex.value=chosen[piece.value];for(const btn of $('palette').children)btn.setAttribute('aria-pressed',String(btn.dataset.hex===free.value))}
+ function apply(color){chosen[piece.value]=color;setColor(piece.value,color);sync()}
+ for(const [label,color] of Object.entries(palette)){
+  const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.dataset.hex=color;btn.style.setProperty('--swatch',color);btn.onclick=()=>apply(color);$('palette').append(btn);
  }
+ piece.onchange=sync;free.oninput=()=>apply(free.value);
+ hex.onchange=()=>{const v=hex.value.trim().replace(/^#/,'');if(/^[0-9a-f]{6}$/i.test(v))apply('#'+v.toLowerCase());else sync()};
+ $('match').onclick=()=>{const color=chosen[piece.value];for(const key of ['back','seat','backEdge','seatEdge']){chosen[key]=color;setColor(key,color)}sync()};
+ for(const k of ['seat','back'])$(k+'Thickness').oninput=()=>{const percent=Number($(k+'Thickness').value);for(const mesh of thicknessMeshes[k])mesh.morphTargetInfluences[0]=percent/100-1;if(k==='back')setPillow();$(k+'Amount').textContent=percent+' %'};
+ sync();
 }
 function setPillow(){
  if(!ready)return;
@@ -421,7 +442,7 @@ function setPillow(){
  const lateral=Number($('pillowSide').value)/100;
  const delta=-.34*(1-height);const t=clamp((.391+delta+.073)/.564,0,1);
  const width=.24+.029*Math.exp(-(((t-.35)/.26)**2))-.038*Math.abs(2*t-1)**14;
- pillow.position.copy(pillowOrigin);pillow.position.y+=delta;pillow.position.z-=.558*delta;pillow.position.x+=lateral*.065;
+ pillow.position.copy(pillowOrigin);pillow.position.y+=delta;pillow.position.z-=.558*delta;pillow.position.z+=.04*(Number($('backThickness').value)/100-1);pillow.position.x+=lateral*.065;
  const referenceT=(.391+.073)/.564;const referenceWidth=.24+.029*Math.exp(-(((referenceT-.35)/.26)**2))-.038*Math.abs(2*referenceT-1)**14;const factor=width/referenceWidth;
  for(const o of headStraps){o.node.position.copy(o.position);o.node.position.y+=delta;o.node.position.z-=.558*delta;o.node.scale.copy(o.scale);if(o.node.name.startsWith('Sangle'))o.node.scale.x*=factor}
  $('heightValue').textContent=height>.88?'Position haute':height<.15?'Position basse':Math.round(height*100)+' %';
@@ -452,7 +473,7 @@ function bind(){
  $('spin').onclick=()=>{spin=!spin;controls.autoRotate=spin;controls.autoRotateSpeed=.8;$('spin').classList.toggle('active',spin)};
  $('zoomIn').onclick=()=>{camera.position.sub(controls.target).multiplyScalar(.85).add(controls.target);controls.update()};
  $('zoomOut').onclick=()=>{camera.position.sub(controls.target).multiplyScalar(1.15).add(controls.target);controls.update()};
- $('restoreColors').onclick=restoreColors;
+ $('restoreColors').onclick=()=>{restoreColors();$('piece').onchange()};
  $('pillowHeight').oninput=setPillow;$('pillowSide').oninput=setPillow;
  $('restorePillow').onclick=()=>{$('pillowHeight').value=100;$('pillowSide').value=0;setPillow()};
  $('demoTilt').onclick=()=>startDemo('tilt');$('demoSeat').onclick=()=>startDemo('seat');

@@ -395,8 +395,8 @@ function installPrint(){
   material.customProgramCacheKey=()=>'bf-housing-print';
   material.onBeforeCompile=shader=>{
    Object.assign(shader.uniforms,{capInk:{value:ink},capSize,capCenter});
-   shader.vertexShader='varying vec3 capPos,capN;\\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\ncapPos=position;capN=normal;');
-   shader.fragmentShader='varying vec3 capPos,capN;uniform sampler2D capInk;uniform vec2 capSize,capCenter;\\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\\nvec2 labelUV=(vec2(-capPos.x,capPos.y)-capCenter)/capSize+0.5;if(capN.z< -0.35 && all(greaterThanEqual(labelUV,vec2(0.0))) && all(lessThanEqual(labelUV,vec2(1.0)))){vec4 inkColor=texture2D(capInk,labelUV);diffuseColor.rgb=mix(diffuseColor.rgb,inkColor.rgb,inkColor.a);}');
+   shader.vertexShader='varying vec3 capPos,capN;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncapPos=position;capN=normal;');
+   shader.fragmentShader='varying vec3 capPos,capN;uniform sampler2D capInk;uniform vec2 capSize,capCenter;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nvec2 labelUV=(vec2(-capPos.x,capPos.y)-capCenter)/capSize+0.5;if(capN.z< -0.35 && all(greaterThanEqual(labelUV,vec2(0.0))) && all(lessThanEqual(labelUV,vec2(1.0)))){vec4 inkColor=texture2D(capInk,labelUV);diffuseColor.rgb=mix(diffuseColor.rgb,inkColor.rgb,inkColor.a);}');
   };material.needsUpdate=true;
  }
  for(const mesh of editionParts.grip){
@@ -406,8 +406,8 @@ function installPrint(){
   mesh.material.customProgramCacheKey=()=>'bf-grip-trim';
   mesh.material.onBeforeCompile=shader=>{
    shader.uniforms.gripExtent=extent;
-   shader.vertexShader='varying float gripDepth;\\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\ngripDepth=position.z;');
-   shader.fragmentShader='varying float gripDepth;uniform vec2 gripExtent;\\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\\nfloat t=(gripDepth-gripExtent.x)/gripExtent.y;float stripe=smoothstep(.755,.762,t)*(1.0-smoothstep(.805,.812,t));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.0,.191,0.0),stripe);');
+   shader.vertexShader='varying float gripDepth;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ngripDepth=position.z;');
+   shader.fragmentShader='varying float gripDepth;uniform vec2 gripExtent;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat t=(gripDepth-gripExtent.x)/gripExtent.y;float stripe=smoothstep(.755,.762,t)*(1.0-smoothstep(.805,.812,t));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.0,.191,0.0),stripe);');
   };mesh.material.needsUpdate=true;
  }
  $('logoReset').onclick=()=>{for(const id of ['logoX','logoY','logoSize']){$(id).value=id==='logoSize'?85:0;$(id).dispatchEvent(new Event('input'))}};

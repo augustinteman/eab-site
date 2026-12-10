@@ -36,7 +36,7 @@ const zones=[
  ['housing','Capot du lest','#24292c'],['base','Pieds et châssis','#171c20'],
  ['back','Coussin du dossier','#293d55'],['backRear','Dos du dossier','#181a1b'],
  ['backFrame','Mécanisme métallique et barres du dossier','#171b1f'],['seat','Coussin de l’assise','#293d55'],
- ['seatBottom','Dessous de l’assise (revêtement)','#20292e'],['seams','Coutures et liserés','#f0eee9'],
+ ['seatBottom','Coque en bois sous l’assise','#c5a77e'],['seams','Coutures et liserés','#f0eee9'],
  ['grip','Mousses des poignées','#293d55'],['handle','Métal des poignées','#22292c'],
  ['straps','Sangles','#737d87'],['pillow','Petit coussin Therapy','#293d55'],
  ['hardware','Boucles et fixations','#353c42'],['remote','Télécommande et câble','#24292d']
@@ -200,7 +200,7 @@ function buildSeatCushion(parent){
  const edgeGeometry=geometry.clone();edgeGeometry.setIndex(edges);
  const edge=new THREE.Mesh(edgeGeometry,new THREE.MeshStandardMaterial({color:'#293d55',roughness:.8}));addMaterial(edge,'seatEdge');parent.add(edge);
  const bottomGeometry=geometry.clone();bottomGeometry.setIndex(underside);geometry.setIndex(indices);
- const bottom=new THREE.Mesh(bottomGeometry,new THREE.MeshStandardMaterial({color:'#20292e',metalness:0,roughness:.79}));
+ const bottom=new THREE.Mesh(bottomGeometry,new THREE.MeshStandardMaterial({color:'#c5a77e',metalness:0,roughness:.79}));
  bottom.name='Dessous de l’assise';addMaterial(bottom,'seatBottom');parent.add(bottom);
  const material=new THREE.MeshStandardMaterial({color:'#293d55',roughness:.79});
  const cushion=new THREE.Mesh(geometry,material);
@@ -260,6 +260,8 @@ function partition(mesh,parents){
   const insideCushion=Math.abs(x)<.231 && y<.069 && z>seatUnderside(y)-.016 && z<.032;
   const rearJunction=y>-.028 && y<.069 && z>=-.077;
   if(key==='seat'||(insideCushion&&!rearJunction&&key!=='seatBottom'))continue;
+  // The scanned linkage is replaced by the reference-based assembly below.
+  if(key==='backFrame'&&assembly==='seat')continue;
   const id=key+'|'+assembly;
   faces.push({id,indices:[a,b,c]});
  }
@@ -276,6 +278,53 @@ function partition(mesh,parents){
  }
 }
 // Two satin steel rails follow the backrest slope and share the mechanism finish.
+function buildSeatMechanism(parents){
+ const moving=parents.seat;
+ const steel=new THREE.MeshStandardMaterial({color:'#171b1f',metalness:.65,roughness:.38});
+ function metal(geometry,parent,name,pos,material=steel){
+  const m=new THREE.Mesh(geometry,material);m.name=name;m.position.copy(pos);
+  addMaterial(m,'backFrame');parent.add(m);return m;
+ }
+ const v=(x,y,z)=>new THREE.Vector3(x,y,z);
+ function beam(a,b,w,d,parent,name){
+  const dir=b.clone().sub(a);
+  const m=metal(new THREE.BoxGeometry(w,dir.length(),d),parent,name,a.clone().add(b).multiplyScalar(.5));
+  m.quaternion.setFromUnitVectors(v(0,1,0),dir.normalize());return m;
+ }
+ // Closed rounded tubular perimeter follows the underside contour, inset from the wooden rim.
+ const contour=[
+  v(-.145,-.169,-.044),v(-.184,-.166,.015),v(-.191,-.15,.12),
+  v(-.191,-.12,.25),v(-.185,-.103,.335),v(-.175,-.123,.392),
+  v(-.14,-.166,.435),v(-.075,-.204,.455),v(0,-.213,.458),
+  v(.075,-.204,.455),v(.14,-.166,.435),v(.175,-.123,.392),
+  v(.185,-.103,.335),v(.191,-.12,.25),v(.191,-.15,.12),
+  v(.184,-.166,.015),v(.145,-.169,-.044),v(0,-.169,-.05)
+ ];
+ const loop=new THREE.CatmullRomCurve3(contour,true,'centripetal');
+ metal(new THREE.TubeGeometry(loop,144,.012,12,true),moving,'Cadre tubulaire périphérique',v(0,0,0));
+ // Transverse flat steel member and two longitudinal reinforcement members.
+ const crossZ=.14,crossY=-.145;
+ beam(v(-.185,crossY,crossZ),v(.185,crossY,crossZ),.026,.018,moving,'Traverse métallique');
+ for(const x of [-.067,.067]){
+  beam(v(x,-.17,-.04),v(x,crossY,crossZ),.022,.017,moving,'Renfort longitudinal');
+ }
+ // Central carriage and overlapping mounting plates. All exposed metal shares one finish.
+ const plate=metal(new THREE.BoxGeometry(.265,.013,.105),moving,'Platine transversale du mécanisme',v(0,-.183,.095));
+ const slider=metal(new THREE.BoxGeometry(.205,.018,.07),moving,'Chariot de mobilité',v(0,-.204,.095));
+ const bearing=metal(new THREE.CylinderGeometry(.062,.062,.025,40),moving,'Palier circulaire',v(0,-.165,.095));
+ for(const x of [-.107,.107]){
+  metal(new THREE.BoxGeometry(.03,.024,.094),moving,'Guidage latéral',v(x,-.202,.095));
+ }
+ // Two folded support arms link the carriage to the tilting chassis.
+ for(const x of [-.073,.073]){
+  const a=v(x,-.209,.09),b=v(x,-.273,.055),d=v(x,-.306,-.04);
+  beam(a,b,.036,.027,moving,'Montant du mécanisme');
+  beam(b,d,.036,.027,moving,'Retour du montant métallique');
+ }
+ for(const x of [-.105,-.036,.036,.105]){
+  const screw=metal(new THREE.CylinderGeometry(.005,.005,.004,12),moving,'Vis de platine',v(x,-.192,.134));
+ }
+}
 function buildBackRails(parent){
  const material=new THREE.MeshStandardMaterial({color:'#171b1f',metalness:.65,roughness:.4});
  const fastener=new THREE.MeshStandardMaterial({color:'#b9bdc0',metalness:.85,roughness:.29});
@@ -337,6 +386,7 @@ async function loadModel(parents){
  const buf=await new Blob(chunks).arrayBuffer();if(buf.byteLength!==3444820)throw Error('Modèle incomplet');
  const gltf=await new GLTFLoader().parseAsync(buf,'');gltf.scene.updateMatrixWorld(true);
  buildSeatCushion(parents.seat);
+ buildSeatMechanism(parents);
  buildBackRails(parents.tilt);
  const children=[...gltf.scene.children];
  for(const node of children){

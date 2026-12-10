@@ -18,7 +18,7 @@
 </section>
 <aside class="sidebar">
 <section class="panel"><h2>Personnaliser les couleurs</h2><p class="muted">Choisissez une pièce, puis une teinte.</p><div id="colors"></div><button disabled id="restoreColors" class="action reset">Couleurs d’origine</button></section>
-<section class="panel"><h2>Épaisseur des coussins</h2><div class="range"><label for="seatThickness">Assise <output id="seatAmount">100 %</output></label><input disabled id="seatThickness" type="range" min="75" max="140" step="1" value="100"></div><div class="range"><label for="backThickness">Dossier <output id="backAmount">100 %</output></label><input disabled id="backThickness" type="range" min="75" max="140" step="1" value="100"></div></section><section class="panel"><h2>Coussin amovible</h2><p class="muted">Ajustez la hauteur sur le dossier et la position sur sa sangle.</p><div class="range"><label for="pillowHeight">Hauteur <output id="heightValue">Position haute</output></label><input disabled id="pillowHeight" type="range" min="0" max="100" value="100"></div><div class="range"><label for="pillowSide">Déplacement latéral <output id="sideValue">Centre</output></label><input disabled id="pillowSide" type="range" min="-100" max="100" value="0"></div><button disabled class="action" id="restorePillow">Position d’origine</button></section>
+<section class="panel"><h2>Coussin amovible</h2><p class="muted">Ajustez la hauteur sur le dossier et la position sur sa sangle.</p><div class="range"><label for="pillowHeight">Hauteur <output id="heightValue">Position haute</output></label><input disabled id="pillowHeight" type="range" min="0" max="100" value="100"></div><div class="range"><label for="pillowSide">Déplacement latéral <output id="sideValue">Centre</output></label><input disabled id="pillowSide" type="range" min="-100" max="100" value="0"></div><button disabled class="action" id="restorePillow">Position d’origine</button></section>
 <section class="panel"><h2>Le fauteuil en mouvement</h2><p class="muted">Démonstrations 3D du fonctionnement de l’inclinaison globale et de la mobilité latérale de l’assise.</p><div class="movement"><button disabled id="demoTilt">Inclinaison</button><button disabled id="demoSeat">Mobilité</button></div><div class="range"><label for="tilt">Inclinaison <output id="tiltValue">0°</output></label><input disabled id="tilt" type="range" min="0" max="120" value="0"></div><div class="range"><label for="seat">Pivot de l’assise <output id="seatValue">Centre</output></label><input disabled id="seat" type="range" min="-100" max="100" value="0"></div><button disabled class="action reset" id="stop">Arrêter / position initiale</button></section>
 <p class="footer">Maquette de présentation. Les courses et les mouvements sont représentés à titre visuel, selon les références disponibles.</p>
 </aside>
@@ -31,7 +31,6 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const $=id=>document.getElementById(id);
 const stage=$('stage'), status=$('status'), loading=$('loading');
-const thicknessMeshes={seat:[],back:[]};
 const zones=[
  ['backEdge','Bordure du dossier','#293d55'],['seatEdge','Bordure de l’assise','#293d55'],
  ['housing','Capot du lest','#24292c'],['base','Pieds et châssis','#171c20'],
@@ -164,7 +163,7 @@ function buildSeatCushion(parent){
   [.473,-.204,.190],[.477,-.214,.157],[.478,-.218,.094]
  ];
  const curve=new THREE.CatmullRomCurve3(profile.map(([depth,height,width])=>new THREE.Vector3(width,height,depth)));
- const positions=[],expanded=[],edges=[],indices=[],underside=[],rings=96,sides=64;
+ const positions=[],edges=[],indices=[],underside=[],rings=96,sides=64;
  for(let i=0;i<=rings;i++){
   const t=i/rings,point=curve.getPoint(t),dir=curve.getTangent(t);
   const length=Math.hypot(dir.z,dir.y),ny=dir.z/length,nz=-dir.y/length;
@@ -173,10 +172,9 @@ function buildSeatCushion(parent){
    const x=point.x*Math.sign(c)*Math.abs(c)**.32;
    const offset=.016*Math.sign(s)*Math.abs(s)**.64;
    positions.push(x,point.y+ny*offset,point.z+nz*offset);
-   expanded.push(0,ny*(offset+.016),nz*(offset+.016));
    if(i<rings){
     const a=i*sides+k,b=i*sides+(k+1)%sides;
-    const surface=Math.abs(Math.sin(2*Math.PI*(k+.5)/sides))<.55?edges:k<sides/2?indices:underside;
+    const surface=Math.abs(Math.sin(2*Math.PI*(k+.5)/sides))<.84?edges:k<sides/2?indices:underside;
     surface.push(a,b,a+sides,b,b+sides,a+sides);
    }
   }
@@ -184,7 +182,6 @@ function buildSeatCushion(parent){
  for(const i of [0,rings]){
   const p=curve.getPoint(i/rings),center=positions.length/3;
   positions.push(0,p.y,p.z);
-  const dir=curve.getTangent(i/rings),len=Math.hypot(dir.y,dir.z);expanded.push(0,.016*dir.z/len,-.016*dir.y/len);
   for(let k=0;k<sides;k++){
    const a=i*sides+k,b=i*sides+(k+1)%sides;
    edges.push(center,i===0?b:a,i===0?a:b);
@@ -192,7 +189,6 @@ function buildSeatCushion(parent){
  }
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
- geometry.morphTargetsRelative=true;geometry.morphAttributes.position=[new THREE.Float32BufferAttribute(expanded,3)];
  geometry.setIndex(indices.concat(underside,edges));geometry.computeVertexNormals();
  const edgeGeometry=geometry.clone();edgeGeometry.setIndex(edges);
  const edge=new THREE.Mesh(edgeGeometry,new THREE.MeshStandardMaterial({color:'#293d55',roughness:.8}));addMaterial(edge,'seatEdge');parent.add(edge);
@@ -201,7 +197,7 @@ function buildSeatCushion(parent){
  bottom.name='Dessous de l’assise';addMaterial(bottom,'seatBottom');parent.add(bottom);
  const material=new THREE.MeshStandardMaterial({color:'#293d55',roughness:.79});
  const cushion=new THREE.Mesh(geometry,material);
- cushion.name='Coussin continu de l’assise';addMaterial(cushion,'seat');parent.add(cushion);thicknessMeshes.seat.push(edge,bottom,cushion);
+ cushion.name='Coussin continu de l’assise';addMaterial(cushion,'seat');parent.add(cushion);
 }
 // Keep fine scan detail. Reassign only small patches fully surrounded by another assembly.
 function reconnectPatches(faces,position){
@@ -305,66 +301,30 @@ async function loadModel(parents){
   if(name.startsWith('Dossier galbé')){
    const cover=node.geometry.clone();
    const vertices=cover.attributes.position;
-   const rows=Array.from({length:73},()=>[]);
    for(let i=0;i<vertices.count;i++){
     const x=vertices.getX(i), y=vertices.getY(i), depth=vertices.getZ(i);
     const rear=-.17-.55*y;
     const z=depth-.08*Math.max(0,depth-rear);
     vertices.setZ(i,z);
-    const row=Math.round((y+.073)*72/.564);
-    if(rows[row]&&Math.abs(y-(-.073+row*.564/72))<.00001)rows[row].push({x,z});
    }
    cover.computeVertexNormals();
    cover.computeBoundingSphere();
    cover.computeBoundingBox();
    node.geometry=cover;
-   const side=rows.map((row,i)=>{
-    const width=Math.max(...row.map(v=>v.x));
-    const depths=row.filter(v=>v.x>width-.0002).map(v=>v.z);
-    const depth=THREE.MathUtils.lerp(Math.min(...depths),Math.max(...depths),.18);
-    return new THREE.Vector3(width+.0005,-.073+i*.564/72,depth);
-   });
-   // Split the actual upholstery surface at the same mid-depth as the piping.
+   // Classify entire side walls on the tilted cushion, including their rounded shoulders.
    const faces=Array.from({length:3},()=>({positions:[],normals:[]}));
-   const normals=cover.attributes.normal;
-   function sample(index){
-    const p=new THREE.Vector3().fromBufferAttribute(vertices,index);
-    const n=new THREE.Vector3().fromBufferAttribute(normals,index);
-    const t=THREE.MathUtils.clamp((p.y+.073)*72/.564,0,72);
-    const mid=THREE.MathUtils.lerp(side[Math.floor(t)].z,side[Math.ceil(t)].z,t%1);
-    return {p,n,d:p.z-mid};
-   }
-   function emitPolygon(poly,bucket){
-    for(let i=1;i<poly.length-1;i++){
-     for(const v of [poly[0],poly[i],poly[i+1]]){
-      bucket.positions.push(v.p.x,v.p.y,v.p.z);
-      bucket.normals.push(v.n.x,v.n.y,v.n.z);
-     }
-    }
-   }
-   const indices=cover.index;
+   const normals=cover.attributes.normal,indices=cover.index;
+   const frontDirection=new THREE.Vector3(0,.55,1).normalize();
+   const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
    for(let i=0;i<indices.count;i+=3){
-    const triangle=[0,1,2].map(k=>sample(indices.getX(i+k)));
-    const splitAt=(polygon,cut)=>{
-     const portions=[[],[]];
-    for(let k=0;k<polygon.length;k++){
-     const a=polygon[k],b=polygon[(k+1)%polygon.length];
-     const region=a.d<cut?1:0;
-     portions[region].push(a);
-     if((a.d<cut)!==(b.d<cut)){
-      const t=(a.d-cut)/(a.d-b.d);
-      const junction={d:cut,p:a.p.clone().lerp(b.p,t),n:a.n.clone().lerp(b.n,t).normalize()};
-      portions[0].push(junction);portions[1].push(junction);
-     }
+    const tri=[indices.getX(i),indices.getX(i+1),indices.getX(i+2)];
+    a.fromBufferAttribute(vertices,tri[0]);b.fromBufferAttribute(vertices,tri[1]);c.fromBufferAttribute(vertices,tri[2]);
+    const facing=b.sub(a).cross(c.sub(a)).normalize().dot(frontDirection);
+    const bucket=faces[facing>.83?0:facing<-.83?1:2];
+    for(const k of tri){
+     bucket.positions.push(vertices.getX(k),vertices.getY(k),vertices.getZ(k));
+     bucket.normals.push(normals.getX(k),normals.getY(k),normals.getZ(k));
     }
-    return portions;
-    };
-    // Cut a single fine seam directly into the shared cushion/back-panel boundary.
-    const [fabric,rest]=splitAt(triangle,.024);
-    const [thread,rear]=splitAt(rest,0);
-    emitPolygon(fabric,faces[0]);
-    emitPolygon(thread,faces[2]);
-    emitPolygon(rear,faces[1]);
    }
    function surface(bucket){
     const geometry=new THREE.BufferGeometry();
@@ -379,11 +339,7 @@ async function loadModel(parents){
    const seamMaterial=new THREE.MeshStandardMaterial({color:'#293d55',roughness:.94,metalness:0});
    const edgeCover=new THREE.Mesh(surface(faces[2]),seamMaterial);
    addMaterial(edgeCover,'backEdge');
-   for(const mesh of [node,rearCover,edgeCover]){
-    const pos=mesh.geometry.attributes.position,delta=[];
-    for(let i=0;i<pos.count;i++)delta.push(0,0,Math.max(0,pos.getZ(i)+.17+.55*pos.getY(i)));
-    mesh.geometry.morphTargetsRelative=true;mesh.geometry.morphAttributes.position=[new THREE.Float32BufferAttribute(delta,3)];mesh.updateMorphTargets();thicknessMeshes.back.push(mesh);
-   }
+
    parents.tilt.add(edgeCover);
 
   }
@@ -433,7 +389,6 @@ function buildColors(){
  piece.onchange=sync;free.oninput=()=>apply(free.value);
  hex.onchange=()=>{const v=hex.value.trim().replace(/^#/,'');if(/^[0-9a-f]{6}$/i.test(v))apply('#'+v.toLowerCase());else sync()};
  $('match').onclick=()=>{const color=chosen[piece.value];for(const key of ['back','seat','backEdge','seatEdge']){chosen[key]=color;setColor(key,color)}sync()};
- for(const k of ['seat','back'])$(k+'Thickness').oninput=()=>{const percent=Number($(k+'Thickness').value);for(const mesh of thicknessMeshes[k])mesh.morphTargetInfluences[0]=percent/100-1;if(k==='back')setPillow();$(k+'Amount').textContent=percent+' %'};
  sync();
 }
 function setPillow(){
@@ -442,7 +397,7 @@ function setPillow(){
  const lateral=Number($('pillowSide').value)/100;
  const delta=-.34*(1-height);const t=clamp((.391+delta+.073)/.564,0,1);
  const width=.24+.029*Math.exp(-(((t-.35)/.26)**2))-.038*Math.abs(2*t-1)**14;
- pillow.position.copy(pillowOrigin);pillow.position.y+=delta;pillow.position.z-=.558*delta;pillow.position.z+=.04*(Number($('backThickness').value)/100-1);pillow.position.x+=lateral*.065;
+ pillow.position.copy(pillowOrigin);pillow.position.y+=delta;pillow.position.z-=.558*delta;pillow.position.x+=lateral*.065;
  const referenceT=(.391+.073)/.564;const referenceWidth=.24+.029*Math.exp(-(((referenceT-.35)/.26)**2))-.038*Math.abs(2*referenceT-1)**14;const factor=width/referenceWidth;
  for(const o of headStraps){o.node.position.copy(o.position);o.node.position.y+=delta;o.node.position.z-=.558*delta;o.node.scale.copy(o.scale);if(o.node.name.startsWith('Sangle'))o.node.scale.x*=factor}
  $('heightValue').textContent=height>.88?'Position haute':height<.15?'Position basse':Math.round(height*100)+' %';

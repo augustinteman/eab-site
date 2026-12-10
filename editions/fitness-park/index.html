@@ -74,7 +74,7 @@ function setView(view){
  const distance=stage.clientWidth/stage.clientHeight<.83?1.16:1;
  camera.position.set(...positions[view]).multiplyScalar(distance);controls.target.set(0,-.035,0);controls.update();
 }
-const editionParts={housing:[],grip:[],backEdge:[],seatEdge:[]};
+const editionParts={housing:[],grip:[],backEdge:[],seatEdge:[],back:[],seat:[]};
 function addMaterial(mesh,key){
  if(editionParts[key])editionParts[key].push(mesh);
  const source=mesh.material.clone();
@@ -515,17 +515,26 @@ async function loadModel(parents){
  // The attachment position is expressed in the original world coordinates of the model.
  if(!pillow||headStraps.length<2)throw Error('Éléments de réglage manquants');
 }
-const prototypes=[["Performance","Noir et rayures jaunes",1,{"back":"#161616","seat":"#161616","backEdge":"#f5e500","seatEdge":"#f5e500","housing":"#151515","seams":"#4a4a4a"}],["Raw Steel","Gris acier et jaune",2,{"back":"#44484b","seat":"#44484b","backRear":"#292b2d","housing":"#303236","backEdge":"#f5e500","seatEdge":"#f5e500","pillow":"#161616","seams":"#f5e500"}],["Volt","Jaune intense et noir",3,{"back":"#e0ce00","seat":"#e0ce00","backEdge":"#202020","seatEdge":"#202020","housing":"#202020","pillow":"#171717","seams":"#252525","grip":"#262626"}],["Blackout","Noir mat et accents discrets",2,{"back":"#141414","seat":"#141414","backEdge":"#f5e500","seatEdge":"#242424","housing":"#111111","base":"#151515","seams":"#333333","pillow":"#181818","backRear":"#151515"}]];
-let activePrototype=0;
-const patternStyle={value:prototypes[0][2]};
+const prototypes=[["Apex","Graphisme de compétition asymétrique",7,{"back":"#17191a","seat":"#17191a","backEdge":"#f5e500","seatEdge":"#151515","housing":"#161616","pillow":"#171717","seams":"#383838"}],["Carbon","Trame technique, graphite et jaune",8,{"back":"#24272a","seat":"#24272a","backEdge":"#151515","seatEdge":"#151515","housing":"#22252a","pillow":"#151515","seams":"#454545"}],["Powerline","Grandes bandes angulaires façon équipement pro",9,{"back":"#191919","seat":"#191919","backEdge":"#f5e500","seatEdge":"#f5e500","housing":"#151515","pillow":"#171717","seams":"#252525"}],["Blackout","Noir mat et accents discrets",2,{"back":"#141414","seat":"#141414","backEdge":"#f5e500","seatEdge":"#242424","housing":"#111111","base":"#151515","seams":"#333333","pillow":"#181818","backRear":"#151515"}]];
+let activePrototype=3;
+const patternStyle={value:prototypes[3][2]};
 function installPrototypePatterns(){
- for(const key of ['backEdge','seatEdge'])for(const mesh of editionParts[key]){
+ for(const key of ['backEdge','seatEdge','back','seat'])for(const mesh of editionParts[key]){
   const m=mesh.material;
-  m.customProgramCacheKey=()=> 'prototype-edge-'+key;
+  const isSeat=key==='seat'||key==='seatEdge',isEdge=key.endsWith('Edge');
+  m.customProgramCacheKey=()=> 'prototype-graphics-v2-'+key;
   m.onBeforeCompile=shader=>{
    shader.uniforms.designMode=patternStyle;
    shader.vertexShader='varying vec3 designPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ndesignPos=position;');
-   shader.fragmentShader='varying vec3 designPos; uniform float designMode;\n'+shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat p=(designPos.y ); '+(key==='seatEdge'?'p=designPos.z;':'')+' float diagonal=p+abs(designPos.x)*0.45; float band=step(0.52,fract(diagonal*38.0)); float group=step(0.36,fract(p*7.0+0.2)); float mask=1.0; if(designMode>0.5 && designMode<1.5)mask=band*group; else if(designMode>1.5 && designMode<2.5)mask=step(0.72,fract(diagonal*24.0))*step(0.65,fract(p*3.0+0.13)); else if(designMode>2.5)mask=step(0.24,fract(diagonal*18.0)); if(designMode>0.5){vec3 stripe=diffuseColor.rgb; vec3 dark=vec3(0.012); '+(key==='seatEdge'?'':'')+' if(designMode>2.5)dark=vec3(0.5,0.42,0.0); diffuseColor.rgb=mix(dark,stripe,mask);}');
+   shader.fragmentShader='varying vec3 designPos; uniform float designMode;\n'+shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n'+
+    'float p='+ (isSeat?'designPos.z':'designPos.y') +';float x=designPos.x;float ax=abs(x); float diagonal=p+ax*0.45;float t=clamp((p+'+(isSeat?'0.063':'0.073')+')/'+(isSeat?'0.541':'0.564')+',0.0,1.0);vec3 ink=vec3(.913,.784,0.0);vec3 charcoal=vec3(.012);float mode=designMode;float mask=0.0;'+
+    "if(mode>0.5 && mode<3.5){float band=step(0.52,fract(diagonal*38.0));float group=step(0.36,fract(p*7.0+0.2));float oldMask=1.0;if(mode<1.5)oldMask=band*group;else if(mode<2.5)oldMask=step(0.72,fract(diagonal*24.0))*step(0.65,fract(p*3.0+0.13));else oldMask=step(0.24,fract(diagonal*18.0));"+
+    (isEdge?'diffuseColor.rgb=mix(mode>2.5?vec3(.5,.42,0.0):charcoal,diffuseColor.rgb,oldMask);':'')+'}'+
+    (isEdge?
+      'if(mode>3.5&&mode<4.5){mask=smoothstep(.12,.15,t)*(1.0-smoothstep(.78,.82,t));diffuseColor.rgb=mix(charcoal,ink,mask);}else if(mode>4.5&&mode<5.5){mask=1.0-smoothstep(.25,.28,t);diffuseColor.rgb=mix(diffuseColor.rgb,ink,mask);}else if(mode>5.5&&mode<6.5){mask=1.0-smoothstep(.017,.023,abs(t-.84));diffuseColor.rgb=mix(diffuseColor.rgb,ink,mask);}else if(mode>6.5&&mode<7.5){float d=t+x*1.6;mask=step(.49,d)*step(d,.72)*step(.42,fract(d*20.0));diffuseColor.rgb=mix(charcoal,ink,mask);}else if(mode>7.5&&mode<8.5){mask=step(.91,fract(diagonal*32.0))*step(.68,t);diffuseColor.rgb=mix(diffuseColor.rgb,ink,mask);}else if(mode>8.5){mask=step(.15,t)*step(t,.67);diffuseColor.rgb=mix(charcoal,ink,mask);}'
+      :
+      'if(mode>3.5&&mode<4.5){float arc=0.11+0.058*sin(t*3.14159);mask=smoothstep(arc-.006,arc+.004,ax)*(1.0-smoothstep(arc+.019,arc+.025,ax));diffuseColor.rgb=mix(diffuseColor.rgb,ink,mask*.94);}else if(mode>4.5&&mode<5.5){float split=.60+.13*cos(x*10.0);mask=smoothstep(split-.008,split+.008,t);diffuseColor.rgb=mix(charcoal,ink,mask);if(t>.88)diffuseColor.rgb=mix(diffuseColor.rgb,ink,.5);}else if(mode>5.5&&mode<6.5){float arc=.12+.05*cos(t*3.14159);float d=abs(ax-arc);mask=1.0-smoothstep(.002,.006,d);diffuseColor.rgb=mix(diffuseColor.rgb,ink,mask*.88);float line=1.0-smoothstep(.002,.005,abs(ax-arc-.024));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11),line*.65);}else if(mode>6.5&&mode<7.5){float d=t+x*2.7;float band=step(.42,d)*step(d,.66);float slash=step(.36,fract(d*16.0));mask=band*slash*step(.035,x);diffuseColor.rgb=mix(diffuseColor.rgb,ink,mask);float panel=step(.11,x)*step(.15,d)*step(d,.88);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05),panel*(1.0-mask));}else if(mode>7.5&&mode<8.5){float weave=step(.5,fract(x*115.0+floor(p*115.0)*.5))*step(.5,fract(p*115.0));float side=smoothstep(.12,.15,ax);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.025+weave*.027),side*.85);float seam=1.0-smoothstep(.002,.006,abs(ax-.116));diffuseColor.rgb=mix(diffuseColor.rgb,ink,seam*step(.15,t)*step(t,.85));}else if(mode>8.5){float d=t+ax*2.2;mask=step(.36,d)*step(d,.55)*step(.07,ax);float second=step(.62,d)*step(d,.66)*step(.07,ax);diffuseColor.rgb=mix(diffuseColor.rgb,ink,max(mask,second));}'
+    ));
   };m.needsUpdate=true;
  }
 }
@@ -538,7 +547,7 @@ function selectPrototype(i){
 }
 function buildPrototypes(){
  prototypes.forEach(([name,desc,mode,colors],i)=>{
-  const button=document.createElement('button');button.type='button';button.disabled=true;button.dataset.index=i;button.setAttribute('aria-pressed',String(i===0));
+  const button=document.createElement('button');button.type='button';button.disabled=true;button.dataset.index=i;button.setAttribute('aria-pressed',String(i===activePrototype));
   const palette=['back','backEdge','housing'].map(k=>colors[k]||zones.find(z=>z[0]===k)[2]);
   button.innerHTML='<span class="prototype-swatches">'+palette.map(color=>'<i style="background:'+color+'"></i>').join('')+'</span><strong>'+name+'</strong><small>'+desc+'</small>';
   button.onclick=()=>selectPrototype(i);$('prototypeList').append(button);
@@ -679,7 +688,7 @@ function bind(){
 buildColors();buildPrototypes();bind();
 try{
  const {tiltContent,seatContent}=setup();await loadModel({fixed:scene,tilt:tiltContent,seat:seatContent});
- installPrint();installPrototypePatterns();selectPrototype(0);ready=true;loading.hidden=true;status.textContent='Glissez pour pivoter · Molette ou pincement pour zoomer';document.querySelectorAll('button,input').forEach(n=>n.disabled=false);applyPose(0,0);requestAnimationFrame(frame);
+ installPrint();installPrototypePatterns();selectPrototype(activePrototype);ready=true;loading.hidden=true;status.textContent='Glissez pour pivoter · Molette ou pincement pour zoomer';document.querySelectorAll('button,input').forEach(n=>n.disabled=false);applyPose(0,0);requestAnimationFrame(frame);
 }catch(error){loading.textContent='Impossible de charger le fauteuil. Rechargez la page.';console.error(error)}
 </script>
 </body>

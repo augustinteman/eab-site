@@ -315,7 +315,7 @@ async function loadModel(parents){
    const side=rows.map((row,i)=>{
     const width=Math.max(...row.map(v=>v.x));
     const depths=row.filter(v=>v.x>width-.0002).map(v=>v.z);
-    const depth=THREE.MathUtils.lerp(Math.min(...depths),Math.max(...depths),.5)-.003;
+    const depth=THREE.MathUtils.lerp(Math.min(...depths),Math.max(...depths),.18);
     return new THREE.Vector3(width+.0005,-.073+i*.564/72,depth);
    });
    // Split the actual upholstery surface at the same mid-depth as the piping.
@@ -353,16 +353,12 @@ async function loadModel(parents){
     }
     return portions;
     };
-    const portions=splitAt(triangle,0);
-    emitPolygon(portions[0],faces[0]);
-    // Keep the rear-facing panel dark; the wrap on the edge has its own finish.
-    const normal=triangle[0].n.clone().add(triangle[1].n).add(triangle[2].n).normalize();
-    const rearFacing=(-normal.z-.55*normal.y)/Math.hypot(1,.55)>.94;
-    if(rearFacing)emitPolygon(portions[1],faces[1]);
-    else{
-     const [trim,rear]=splitAt(portions[1],-.029);
-     emitPolygon(trim,faces[2]);emitPolygon(rear,faces[1]);
-    }
+    // Cut a single fine seam directly into the shared cushion/back-panel boundary.
+    const [fabric,rest]=splitAt(triangle,.0009);
+    const [thread,rear]=splitAt(rest,-.0009);
+    emitPolygon(fabric,faces[0]);
+    emitPolygon(thread,faces[2]);
+    emitPolygon(rear,faces[1]);
    }
    function surface(bucket){
     const geometry=new THREE.BufferGeometry();
@@ -378,12 +374,7 @@ async function loadModel(parents){
    const edgeCover=new THREE.Mesh(surface(faces[2]),seamMaterial);
    addMaterial(edgeCover,'seams');
    parents.tilt.add(edgeCover);
-   const across=point=>[.97,.9,.65,.3,0,-.3,-.65,-.9,-.97].map(f=>new THREE.Vector3(point.x*f,point.y,point.z));
-   const other=side.slice().reverse().map(v=>new THREE.Vector3(-v.x,v.y,v.z));
-   const contour=[...side,...across(side.at(-1)),...other];
-   const path=new THREE.CatmullRomCurve3(contour,false);
-   const piping=new THREE.Mesh(new THREE.TubeGeometry(path,480,.0022,14,false),edgeCover.material);
-   parents.tilt.add(piping);
+
   }
   const [key,assembly]=route(name);
   if(key==='backRear')node.scale.x*=.94;

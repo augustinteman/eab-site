@@ -271,16 +271,42 @@ function partition(mesh,parents){
 // Two satin steel rails follow the backrest slope and share the mechanism finish.
 function buildBackRails(parent){
  const material=new THREE.MeshStandardMaterial({color:'#171b1f',metalness:.65,roughness:.4});
+ const fastener=new THREE.MeshStandardMaterial({color:'#b9bdc0',metalness:.85,roughness:.29});
  for(const side of [-1,1]){
-  const x=side*.137;
-  const start=new THREE.Vector3(x,-.063,-.192+.55*.063);
-  const end=new THREE.Vector3(x,.465,-.192-.55*.465);
-  const axis=end.clone().sub(start);
-  const rail=new THREE.Mesh(new THREE.CapsuleGeometry(.012,axis.length()-.024,6,12),material);
-  rail.name='Barre métallique du dossier '+(side<0?'gauche':'droite');
-  rail.position.copy(start).add(end).multiplyScalar(.5);
-  rail.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
-  addMaterial(rail,'backFrame');parent.add(rail);
+  const x=side*.116;
+  const start=new THREE.Vector3(x,-.063,-.194+.55*.063);
+  const end=new THREE.Vector3(x,.365,-.194-.55*.365);
+  const axis=end.clone().sub(start),length=axis.length();
+  const group=new THREE.Group();
+  group.position.copy(start);
+  group.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
+  parent.add(group);
+  // Wide rectangular steel profiles with rounded upper corners, as on the prototype.
+  const w=.051,r=.013,depth=.022;
+  const shape=new THREE.Shape();
+  shape.moveTo(-w/2,0);shape.lineTo(w/2,0);
+  shape.lineTo(w/2,length-r);shape.quadraticCurveTo(w/2,length,w/2-r,length);
+  shape.lineTo(-w/2+r,length);shape.quadraticCurveTo(-w/2,length,-w/2,length-r);
+  shape.lineTo(-w/2,0);
+  const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:.0015,bevelSize:.0015,bevelSegments:2,steps:1,curveSegments:8});
+  geo.translate(0,0,-depth/2);
+  const rail=new THREE.Mesh(geo,material);
+  rail.name='Profilé métallique du dossier '+(side<0?'gauche':'droite');
+  addMaterial(rail,'backFrame');group.add(rail);
+  const sleeve=new THREE.Mesh(new THREE.BoxGeometry(.058,.12,.034),material);
+  sleeve.position.set(0,.089,-.007);addMaterial(sleeve,'backFrame');group.add(sleeve);
+  for(const y of [length-.025,.135,.045]){
+   const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.003,16),fastener);
+   bolt.rotation.x=Math.PI/2;bolt.position.set(0,y,y> .15?-.013:-.026);
+   addMaterial(bolt,'hardware');group.add(bolt);
+  }
+  // Short angled lower connection follows the mechanism instead of floating above it.
+  const a=new THREE.Vector3(x,-.14,-.121),b=start.clone();
+  const d=b.clone().sub(a);
+  const bracket=new THREE.Mesh(new THREE.BoxGeometry(.058,d.length()+.018,.036),material);
+  bracket.position.copy(a).add(b).multiplyScalar(.5);
+  bracket.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  addMaterial(bracket,'backFrame');parent.add(bracket);
  }
 }
 function route(name){

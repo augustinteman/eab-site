@@ -36,7 +36,7 @@ const zones=[
  ['housing','Capot du lest','#24292c'],['base','Pieds et châssis','#171c20'],
  ['back','Coussin du dossier','#293d55'],['backRear','Dos du dossier','#181a1b'],
  ['backFrame','Mécanisme métallique et barres du dossier','#171b1f'],['seat','Coussin de l’assise','#293d55'],
- ['seatBottom','Coque en bois sous l’assise','#c5a77e'],['seams','Coutures et liserés','#f0eee9'],
+ ['seatBottom','Dessous de l’assise','#181a1b'],['seams','Coutures et liserés','#f0eee9'],
  ['grip','Mousses des poignées','#293d55'],['handle','Métal des poignées','#22292c'],
  ['straps','Sangles','#737d87'],['pillow','Petit coussin Therapy','#293d55'],
  ['hardware','Boucles et fixations','#353c42'],['remote','Télécommande et câble','#24292d']
@@ -200,7 +200,7 @@ function buildSeatCushion(parent){
  const edgeGeometry=geometry.clone();edgeGeometry.setIndex(edges);
  const edge=new THREE.Mesh(edgeGeometry,new THREE.MeshStandardMaterial({color:'#293d55',roughness:.8}));addMaterial(edge,'seatEdge');parent.add(edge);
  const bottomGeometry=geometry.clone();bottomGeometry.setIndex(underside);geometry.setIndex(indices);
- const bottom=new THREE.Mesh(bottomGeometry,new THREE.MeshStandardMaterial({color:'#c5a77e',metalness:0,roughness:.79}));
+ const bottom=new THREE.Mesh(bottomGeometry,new THREE.MeshStandardMaterial({color:'#181a1b',metalness:0,roughness:.79}));
  bottom.name='Dessous de l’assise';addMaterial(bottom,'seatBottom');parent.add(bottom);
  const material=new THREE.MeshStandardMaterial({color:'#293d55',roughness:.79});
  const cushion=new THREE.Mesh(geometry,material);

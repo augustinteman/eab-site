@@ -22,7 +22,7 @@
 <aside class="sidebar">
 <section class="panel"><h2>Personnaliser les couleurs</h2><p class="muted">Choisissez une pièce, puis une teinte.</p><div id="colors"></div><button disabled id="restoreColors" class="action reset">Couleurs d’origine</button></section>
 <section class="panel"><h2>Coussin amovible</h2><p class="muted">Ajustez la hauteur sur le dossier et la position sur sa sangle.</p><div class="range"><label for="pillowHeight">Hauteur <output id="heightValue">Position haute</output></label><input disabled id="pillowHeight" type="range" min="0" max="100" value="100"></div><div class="range"><label for="pillowSide">Déplacement latéral <output id="sideValue">Centre</output></label><input disabled id="pillowSide" type="range" min="-100" max="100" value="0"></div><button disabled class="action" id="restorePillow">Position d’origine</button></section>
-<section class="panel"><h2>Le fauteuil en mouvement</h2><p class="muted">Le fauteuil s’incline jusqu’à 140°, puis l’assise pivote en continu.</p><button disabled id="demoSession" class="action primary" aria-pressed="false" style="width:100%">Lancer une séance</button><div class="movement"><button disabled id="demoTilt">Inclinaison</button><button disabled id="demoSeat">Mobilité</button></div><div class="range"><label for="tilt">Inclinaison <output id="tiltValue">0°</output></label><input disabled id="tilt" type="range" min="0" max="140" value="0"></div><div class="range"><label for="seat">Pivot de l’assise <output id="seatValue">Centre</output></label><input disabled id="seat" type="range" min="-100" max="100" value="0"></div><button disabled class="action reset" id="stop">Arrêter / position initiale</button></section>
+<section class="panel"><h2>Le fauteuil en mouvement</h2><p class="muted">Les sangles se ferment à 0°. Le fauteuil s’incline ensuite à 140° et l’assise pivote de droite à gauche jusqu’à l’arrêt.</p><button disabled id="demoSession" class="action primary" aria-pressed="false" style="width:100%">Lancer une séance</button><div class="movement"><button disabled id="demoTilt">Inclinaison</button><button disabled id="demoSeat">Mobilité</button></div><div class="range"><label for="tilt">Inclinaison <output id="tiltValue">0°</output></label><input disabled id="tilt" type="range" min="0" max="140" value="0"></div><div class="range"><label for="seat">Pivot de l’assise <output id="seatValue">Centre</output></label><input disabled id="seat" type="range" min="-100" max="100" value="0"></div><button disabled class="action reset" id="stop">Arrêter / position initiale</button></section>
 <p class="footer">Maquette de présentation. Les courses et les mouvements sont représentés à titre visuel, selon les références disponibles.</p>
 </aside>
 </main>
@@ -42,7 +42,7 @@ const zones=[
  ['seatBottom','Dessous de l’assise','#181a1b'],['seams','Coutures et liserés','#f0eee9'],
  ['grip','Mousses des poignées','#293d55'],['handle','Métal des poignées','#22292c'],
  ['straps','Sangles','#737d87'],['pillow','Petit coussin Therapy','#293d55'],
- ['hardware','Boucles et fixations','#353c42'],['remote','Télécommandes et câbles','#24292d']
+ ['hardware','Boucles et fixations','#353c42'],['remote','Télécommandes','#24292d']
 ];
 const zoneMaterials=new Map(zones.map(([key])=>[key,[]]));
 let ready=false,controls,renderer,scene,camera,tiltGroup,seatGroup,rollerCarriage,pillow,headStraps=[],pillowOrigin,mode=null,elapsed=0,last=0,spin=false;
@@ -58,7 +58,7 @@ function setup(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  stage.insertBefore(renderer.domElement,stage.firstChild);renderer.domElement.setAttribute('aria-label','Modèle interactif du fauteuil E.L.A.B.');
  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=false;controls.minDistance=.7;controls.maxDistance=4;controls.minPolarAngle=.25;controls.maxPolarAngle=1.92;controls.target.set(0,-.035,0);
- controls.addEventListener('start',()=>{controls.autoRotate=false;spin=false;$('spin').classList.remove('active')});
+ controls.addEventListener('start',()=>{followSession=false;controls.autoRotate=false;spin=false;$('spin').classList.remove('active')});
  const pmrem=new THREE.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.04).texture;env.dispose();pmrem.dispose();
  const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(-2,3,3);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-1.3;key.shadow.camera.right=1.3;key.shadow.camera.top=1.3;key.shadow.camera.bottom=-1.3;key.shadow.normalBias=.009;scene.add(key);
  const fill=new THREE.DirectionalLight(0xffffff,1.0);fill.position.set(2,1,-2);scene.add(fill);scene.add(new THREE.HemisphereLight(0xf5faff,0xb6c8c1,1));
@@ -72,8 +72,8 @@ function setup(){
  return {tiltContent,seatContent};
 }
 function setView(view){
- const positions={session:[2.21,1.08,1.16],front:[1.48,.57,2.25],side:[2.7,.37,.02],rear:[-1.48,.65,-2.25]};
- const distance=view==='session'?Math.max(1,.91*stage.clientHeight/stage.clientWidth):stage.clientWidth/stage.clientHeight<.83?1.16:1;
+ const positions={front:[1.48,.57,2.25],side:[2.7,.37,.02],rear:[-1.48,.65,-2.25]};
+ const distance=stage.clientWidth/stage.clientHeight<.83?1.16:1;
  camera.position.set(...positions[view]).multiplyScalar(distance);controls.target.set(0,-.035,0);controls.update();
 }
 function addMaterial(mesh,key){
@@ -719,67 +719,26 @@ function buildBackRails(parent){
   }
  }
 }
-const remoteCables=[];
-function buildHandsets({tilt,fixed},nodes){
+function buildHandsets({tilt},nodes){
  const v=(...args)=>new THREE.Vector3(...args);
  const find=key=>nodes.find(o=>o.name.replaceAll('_',' ').startsWith(key));
- const body=find('Wired inclination handset'),cable=find('Handset cable');
+ const body=find('Wired inclination handset');
  const keys=nodes.filter(o=>o.name.replaceAll('_',' ').startsWith('Tactile control key'));
  function put(parent,obj){
   obj.traverse(m=>{if(m.isMesh)addMaterial(m,'remote')});
   parent.add(obj);return obj;
  }
- function sleeve(parent,p,n,r,h){
-  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),cable.material);
-  m.position.copy(p);m.quaternion.setFromUnitVectors(v(0,1,0),n);
-  m.name='Passe-câble';put(parent,m);
- }
  for(const s of [-1,1]){
   const unit=new THREE.Group();
   unit.name=s>0?'Commande droite':'Commande gauche';
-  unit.position.set(s*.268,.136,-.161);
+  unit.position.set(s*.261,.136,-.161);
   const out=v(s,0,0),down=v(0,-1,.55).normalize();
   unit.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(out.clone().cross(down),out,down));
   tilt.add(unit);
   for(const src of [body,...keys]){
    const copy=src.clone();copy.position.sub(body.position);put(unit,copy);
   }
-  sleeve(unit,v(0,0,.046),v(0,0,1),.005,.014);
-  const axis=v(s,.092/.420,0).normalize(),socket=v(s*(.225-.092*.60),-.466+.420*.60,-.215);
-  sleeve(fixed,socket,axis,.011,.012);sleeve(fixed,socket.clone().addScaledVector(axis,.009),axis,.006,.016);
-  const lead=[.04,.057,.085].map(z=>v(0,0,z).applyQuaternion(unit.quaternion).add(unit.position));
-  const points=[...lead.map(p=>p.clone()),v(s*.268,-.095,-.112),v(s*.24,-.22,-.16),socket.clone().addScaledVector(axis,.035),socket];
- const curve=new THREE.CatmullRomCurve3(points,false,'centripetal');
- const count=48,sides=10,radius=.003;
- const geometry=new THREE.TubeGeometry(curve,count,radius,sides,false);
- const {position,normal}=geometry.attributes;
- for(const attr of [position,normal])attr.setUsage(THREE.DynamicDrawUsage);
- const wire=new THREE.Mesh(geometry,cable.material);
- wire.name='Câble souple de télécommande';addMaterial(wire,'remote');fixed.add(wire);
- const center=v(),tangent=v(),u=v(),w=v();
- const circle=Array.from({length:sides+1},(_,j)=>[-Math.cos(2*Math.PI*j/sides),Math.sin(2*Math.PI*j/sides)]);
- remoteCables.push(()=>{
-  tilt.updateWorldMatrix(true,false);
-  lead.forEach((p,i)=>points[i].copy(p).applyMatrix4(tilt.matrixWorld));
-  points[3].lerpVectors(points[2],points[5],.34);points[3].x=s*.274;points[3].y-=.035;
-  points[4].lerpVectors(points[2],points[5],.78);points[4].x=s*.242;points[4].y-=.052;
-  u.set(1,0,0);
-  for(let i=0;i<=count;i++){
-   curve.getPoint(i/count,center);curve.getTangent(i/count,tangent);
-   u.addScaledVector(tangent,-u.dot(tangent)).normalize();
-   w.crossVectors(tangent,u);
-   for(let j=0;j<=sides;j++){
-    const [a,b]=circle[j],k=i*(sides+1)+j;
-    const x=a*u.x+b*w.x,y=a*u.y+b*w.y,z=a*u.z+b*w.z;
-    normal.setXYZ(k,x,y,z);
-    position.setXYZ(k,center.x+radius*x,center.y+radius*y,center.z+radius*z);
-   }
-  }
-  position.needsUpdate=normal.needsUpdate=true;
-  geometry.computeBoundingSphere();
- });
  }
- for(const update of remoteCables)update();
 }
 function route(name){
  
@@ -1004,7 +963,7 @@ function applyPose(tilt,seat){
  const lateralTravel=.145*s;
  seatGroup.position.x+=lateralTravel;
  if(rollerCarriage)rollerCarriage.position.x=lateralTravel;
- for(const update of remoteCables)update();
+
  $('tilt').value=String(Math.round(tilt));$('seat').value=String(Math.round(seat));
  $('tiltValue').textContent=Math.round(tilt)+'°';$('seatValue').textContent=Math.abs(seat)<1?'Centre':(seat<0?'Gauche ':'Droite ')+Math.round(Math.abs(seat))+' %';
 }
@@ -1038,9 +997,19 @@ function exitBelts(){
  spin=controls.autoRotate=previousView.spin;$('spin').classList.toggle('active',spin);controls.update();
  applyPose(previousView.tilt,previousView.seat);previousView=null;
 }
+let followSession=false;
+function sessionCamera(t){
+ const mix=THREE.MathUtils.smoothstep(t,0,1);
+ const close=new THREE.Vector3(.13,.495,1).normalize().multiplyScalar(Math.max(1.38,1.42/camera.aspect));
+ const wide=new THREE.Vector3(2.21,1.115,1.16).multiplyScalar(Math.max(1,.91/camera.aspect));
+ controls.target.set(0,.098,.065).lerp(new THREE.Vector3(0,-.035,0),mix);
+ camera.position.lerpVectors(close,wide,mix).add(controls.target);
+}
 const demos={session:'demoSession',tilt:'demoTilt',seat:'demoSeat'};
 function endDemo(){
- exitBelts();mode=null;
+ exitBelts();
+ if(mode==='session'){belts(false,0);followSession=false}
+ mode=null;
  if(!$('endSession').hidden){
   $('endSession').hidden=true;stage.querySelector('.heading').hidden=false;
   status.textContent='Glissez pour pivoter · Molette ou pincement pour zoomer';
@@ -1054,19 +1023,32 @@ function startDemo(which){
  const button=$(demos[which]);button.classList.add('active');button.setAttribute('aria-pressed','true');
  if(which==='session'){
   button.textContent='Arrêter la séance';$('endSession').hidden=false;
-  stage.querySelector('.heading').hidden=true;status.textContent='Séance · Inclinaison progressive';
+  stage.querySelector('.heading').hidden=true;status.textContent='Séance · 0° · Attache des sangles';
+  belts(true,0);followSession=true;
   if(innerWidth<=810)stage.scrollIntoView({block:'start',behavior:'smooth'});
  }
  controls.autoRotate=false;spin=false;$('spin').classList.remove('active');
- setView(which==='session'?'session':'side');applyPose(0,0);
+ if(which==='session'){sessionCamera(0);controls.update()}else setView('side');
+ applyPose(0,0);
 }
 function advanceDemo(dt){
  elapsed+=dt;
  if(mode==='session'){
-  const rise=8,hold=.45,cycle=12;
-  if(elapsed<rise){applyPose(70*(1-Math.cos(Math.PI*elapsed/rise)),0);return}
-  if(elapsed-dt<rise)status.textContent='Séance · 140° · Pivot de l’assise';
-  const time=Math.max(0,elapsed-rise-hold);
+  const latch=5,begin=5.75,rise=8,pivot=begin+rise+.45,cycle=12;
+  if(elapsed-dt<latch){
+   belts(true,Math.min(1,elapsed/latch));
+   if(elapsed>=latch)status.textContent='Séance · 0° · Sangles attachées';
+  }
+  if(elapsed<begin)return;
+  if(elapsed-dt<begin)status.textContent='Séance · Inclinaison progressive';
+  if(followSession){
+   const t=(elapsed-begin)/4;
+   sessionCamera(t);
+   if(t>=1)followSession=false;
+  }
+  if(elapsed<begin+rise){applyPose(70*(1-Math.cos(Math.PI*(elapsed-begin)/rise)),0);return}
+  if(elapsed-dt<pivot&&elapsed>=pivot)status.textContent='Séance · 140° · Pivot de l’assise';
+  const time=Math.max(0,elapsed-pivot);
   applyPose(140,100*Math.sin(2*Math.PI*time/cycle)*THREE.MathUtils.smoothstep(time,0,1.25));
  }else if(mode==='tilt')applyPose(70*(1-Math.cos(2*Math.PI*elapsed/14)),0);
  else applyPose(56,100*Math.sin(2*Math.PI*elapsed/10));
@@ -1082,6 +1064,7 @@ function frame(now){
  controls.update();renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 function bind(){
+ for(const id of ['front','side','rear','zoomIn','zoomOut','spin'])$(id).addEventListener('click',()=>{followSession=false});
  $('beltMode').onclick=toggleBelts;
  $('beltTravel').oninput=()=>{beltDirection=0;fastening=+$('beltTravel').value/1000;drawBelts()};
  $('fasten').onclick=()=>{if(fastening===1)return;beltDirection=1;drawBelts()};

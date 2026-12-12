@@ -451,7 +451,23 @@ async function loadModel(parents){
   const name=node.name.replaceAll('_',' ');
   // The rebuilt backrest covers the old localized fabric patch.
   if(name.startsWith('Localized fabric repair'))continue;
-  if(name.startsWith('Couture blanche latérale')||name.startsWith('Couture du retour arrière'))continue;
+  if(name.startsWith('Couture du retour arrière'))continue;
+  if(name.startsWith('Couture blanche latérale')){
+   // Keep the original white piping seated on the reshaped padded bolsters.
+   node.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    const geometry=mesh.geometry.clone();
+    const vertices=geometry.attributes.position;
+    for(let i=0;i<vertices.count;i++){
+     const depth=vertices.getZ(i);
+     const rear=-.17-.55*vertices.getY(i);
+     vertices.setZ(i,depth-.08*Math.max(0,depth-rear));
+    }
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    mesh.geometry=geometry;
+   });
+  }
   if(name.startsWith('Dossier galbé')){
    const cover=node.geometry.clone();
    const vertices=cover.attributes.position;

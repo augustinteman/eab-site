@@ -321,9 +321,42 @@ function buildBallast({fixed,tilt}){
  for(let i=0;i<n-1;i++)panel(lo[i],hi[i],hi[i+1],lo[i+1]);
  panel(lo[n-1],mid[n-1],mid[0],lo[0]);
  const left=[-.033,mid[0][1],-.233],right=[.033,mid[0][1],-.233];
+ const outer=faces.splice(0);
  panel(mid[n-1],hi[n-1],hi[n],left);panel(left,hi[n],hi[n+1],right);
  panel(right,hi[n+1],hi[0],mid[0]);panel(mid[0],right,left,mid[n-1]);
+ const well=new THREE.BufferGeometry();
+ well.setAttribute('position',new THREE.Float32BufferAttribute(faces,3));well.computeVertexNormals();
+ const lining=dark.clone();lining.side=THREE.DoubleSide;
+ part('Intérieur du passage du vérin',well,V(),lining,null);
+ faces.length=0;faces.push(...outer);
+ // Folded front panel around the ram. Coordinates are half-width and height
+ // along the sloping face. The narrow relief slit ends with a round cut.
+ const profile=new THREE.Path();
+ profile.moveTo(.033,1);profile.lineTo(.033,.835);
+ profile.bezierCurveTo(.033,.802,.0195,.811,.0195,.776);
+ profile.lineTo(.0195,.457);
+ profile.bezierCurveTo(.0195,.419,.002,.432,.002,.398);
+ profile.lineTo(.002,.253);
+ const edge=profile.getPoints(12);
+ const cut=[...edge];
+ for(let k=1;k<12;k++){
+  const a=Math.PI*k/12;
+  cut.push(new THREE.Vector2(.002*Math.cos(a),.253-.002*Math.sin(a)/.420));
+ }
+ cut.push(...edge.slice().reverse().map(p=>new THREE.Vector2(-p.x,p.y)));
+ const facePoint=(p,depth=0)=>[p.x,section(p.y).y,section(p.y).f-depth];
+ // Close the old rectangular opening below the shoulders with real sheet thickness.
+ const sheet=[new THREE.Vector2(-.033,.06),new THREE.Vector2(.033,.06),...cut.slice(1,-1)];
+ for(const tri of THREE.ShapeUtils.triangulateShape(sheet,[])){
+  for(const i of tri)faces.push(...facePoint(sheet[i]));
+  for(const i of tri.reverse())faces.push(...facePoint(sheet[i],.003));
+ }
+ for(let i=1;i<cut.length-2;i++){
+  const a=cut[i],b=cut[i+1];
+  panel(facePoint(a),facePoint(b),facePoint(b,.003),facePoint(a,.003));
+ }
  cap(0,outline(0));cap(1,outline(1));
+
  const shell=new THREE.BufferGeometry();
  shell.setAttribute('position',new THREE.Float32BufferAttribute(faces,3));shell.computeVertexNormals();
  part('Capot du lest • tôle cintrée',shell,V());
@@ -332,6 +365,7 @@ function buildBallast({fixed,tilt}){
   for(const t of [.22,.56,.89]){
    const {y,b}=section(t);pin(V(s*.065,y,b),rear,.0056);
   }
+  pin(V(s*.047,section(.949).y,section(.949).f),front,.005);
   for(const t of [.12,.52,.9]){
    const {y,w,f}=section(t);pin(V(s*(w-.027),y,f),front);
   }

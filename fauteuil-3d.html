@@ -824,7 +824,16 @@ function finishBackrestPiping(original){
   [.198496,.3207,-.2422],[.203777,.324383,-.244713],[.209416,.327561,-.247251],
   [.21536,.330204,-.249631],[.221551,.332287,-.25204],[.227929,.333789,-.254602],
   [.234433,.334697,-.257186],[.241,.335,-.260703],[.242,.335,-.2618],[.243,.335,-.2636],[.2435,.335,-.2655],[.2435,.335,-.269]];
- const curve=new THREE.CatmullRomCurve3([...points.filter(p=>p.y<.269),...turn.map(([x,y,z])=>new THREE.Vector3(side*x,y,z))]);
+ // Follow the lower bolster out to the side wall, then tuck the thread inside.
+ const lower=[[.2404,-.042,-.053],[.2404,-.042,-.0491],[.23974,-.042,-.047215],
+  [.235988,-.041719,-.043734],[.232219,-.040877,-.042442],[.228468,-.039483,-.041866],
+  [.224772,-.037551,-.041685],[.221166,-.035098,-.04198],[.217685,-.032149,-.042764],
+  [.214362,-.028732,-.043893],[.21123,-.02488,-.045465],[.208318,-.02063,-.047262],
+  [.205655,-.016023,-.049356],[.203267,-.011103,-.051668],[.201176,-.005918,-.054108],
+  [.199402,-.000517,-.056699],[.197963,.005047,-.059388],[.196872,.010721,-.0621],
+  [.19614,.01645,-.064837]];
+ const mirror=([x,y,z])=>new THREE.Vector3(side*x,y,z);
+ const curve=new THREE.CatmullRomCurve3([...lower.map(mirror),...points.filter(p=>p.y>.019&&p.y<.269),...turn.map(mirror)]);
  const stitches=Math.round(curve.getLength()/.0075);
  const rings=stitches*8, sides=16;
  const piping=new THREE.TubeGeometry(curve,rings,.00185,sides,false);
@@ -834,7 +843,7 @@ function finishBackrestPiping(original){
  for(let i=0;i<=rings;i++){
   const t=i/rings;
   const center=curve.getPointAt(t);
-  const end=1-THREE.MathUtils.smoothstep(Math.min(t,1-t),0,t>.5?.009:.035);
+  const end=1-THREE.MathUtils.smoothstep(Math.min(t,1-t),0,.009);
   // Tuck the thread into the upholstery and soften each stitch junction.
   center.z-=.0038*end;
   const join=Math.pow(.5+.5*Math.cos(t*stitches*2*Math.PI),4);

@@ -14,7 +14,10 @@
 <main>
 <section class="view" aria-label="Visionneuse 3D">
 <div id="stage"><div class="heading"><small>FAUTEUIL THÉRAPEUTIQUE</small><h1>Votre fauteuil.<br>Votre configuration.</h1></div><div id="loading" role="status">Chargement du fauteuil…</div><div class="status" id="status" aria-live="polite"> </div></div>
-<div class="actions"><button disabled id="front">Vue ¾</button><button disabled id="side">Profil</button><button disabled id="rear">Dos</button><button disabled id="spin">Rotation 360°</button><button disabled id="zoomIn">Zoom +</button><button disabled id="zoomOut">Zoom −</button></div>
+<div id="beltPanel" hidden style="padding:10px 16px;background:#fff">
+<div class="range" style="margin:0"><label for="beltTravel">Sangles du dossier et de l’assise <output id="beltState">Ouvertes</output></label><input disabled id="beltTravel" type="range" min="0" max="1000" value="0"></div>
+<div class="movement" style="margin:2px 0 7px;grid-template-columns:repeat(3,1fr)"><button disabled id="fasten">Attacher</button><button disabled id="pauseBelt">Pause</button><button disabled id="unfasten">Détacher</button></div>
+<p class="muted" style="margin:0">Simulation visuelle · Le clip central du dossier est illustratif.</p></div><div class="actions"><button disabled id="beltMode" aria-expanded="false" aria-controls="beltPanel">Attaches des sangles</button><button disabled id="front">Vue ¾</button><button disabled id="side">Profil</button><button disabled id="rear">Dos</button><button disabled id="spin">Rotation 360°</button><button disabled id="zoomIn">Zoom +</button><button disabled id="zoomOut">Zoom −</button></div>
 </section>
 <aside class="sidebar">
 <section class="panel"><h2>Personnaliser les couleurs</h2><p class="muted">Choisissez une pièce, puis une teinte.</p><div id="colors"></div><button disabled id="restoreColors" class="action reset">Couleurs d’origine</button></section>
@@ -517,12 +520,115 @@ function buildSeatMechanism(parents){
  }
  box(.075,.021,.075,0,-.153,z,'Fixation mobile de l’assise',steel,moving);
 }
+const originalBelts=[];
+let belts,fastening=0,beltDirection=0,previousView;
+function buildBeltDemo(parents){
+ const V=(...a)=>new THREE.Vector3(...a),updates=[],groups=[];
+ const cloth=new THREE.MeshStandardMaterial({color:'#202329',side:THREE.DoubleSide,roughness:.89});
+ const nylon=new THREE.MeshStandardMaterial({color:'#737d87',side:THREE.DoubleSide,roughness:.9});
+ const resin=new THREE.MeshStandardMaterial({color:'#20272a',roughness:.45});
+ const silver=new THREE.MeshStandardMaterial({color:'#b8c2c5',metalness:.55,roughness:.34});
+ const accent=new THREE.MeshStandardMaterial({color:'#61c3a1',roughness:.5});
+ function group(parent){
+  const g=new THREE.Group();parent.add(g);return g;
+ }
+ function mesh(parent,g,m,key='hardware'){
+  const obj=new THREE.Mesh(g,m);parent.add(obj);
+  if(key)addMaterial(obj,key);return obj;
+ }
+ function block(parent,x,y,z,w,h,d,m=resin){
+  const a=mesh(parent,new THREE.BoxGeometry(w,h,d),m,m===accent?null:'hardware');
+  a.position.set(x,y,z);return a;
+ }
+ function socket(parent,width){
+  const w=width/2,h=.023,r=.006,shape=new THREE.Shape();
+  shape.moveTo(-w+r,-h);shape.lineTo(w-r,-h);shape.quadraticCurveTo(w,-h,w,-h+r);
+  shape.lineTo(w,h-r);shape.quadraticCurveTo(w,h,w-r,h);shape.lineTo(-w+r,h);
+  shape.quadraticCurveTo(-w,h,-w,h-r);shape.lineTo(-w,-h+r);shape.quadraticCurveTo(-w,-h,-w+r,-h);
+  const g=new THREE.ExtrudeGeometry(shape,{depth:.014,bevelSize:.0015,bevelThickness:.0015,bevelSegments:3});
+  g.translate(0,0,-.007);mesh(parent,g,resin);
+  block(parent,0,0,.009,.023,.024,.004);
+  return block(parent,0,0,.0115,.013,.003,.0015,accent);
+ }
+ function ribbon(parent,material,halfWidth,axis){
+  const g=new THREE.BufferGeometry(),count=52,idx=[];
+  const attr=new THREE.BufferAttribute(new Float32Array((count+1)*12),3);
+  attr.setUsage(THREE.DynamicDrawUsage);g.setAttribute('position',attr);
+  for(let i=0;i<count;i++)for(let j=0;j<4;j++){
+   const a=4*i+j,b=4*i+(j+1)%4;idx.push(a,b,a+4,b,b+4,a+4);
+  }
+  g.setIndex(idx);const strip=mesh(parent,g,material,'straps');strip.frustumCulled=false;
+  const curve=new THREE.CatmullRomCurve3(),p=V(),d=V(),n=V(),w=V(),q=V();
+  return pts=>{
+   curve.points=pts;
+   for(let i=0;i<=count;i++){
+    curve.getPoint(i/count,p);curve.getTangent(i/count,d);
+    if(i===0)w.copy(axis);
+    w.addScaledVector(d,-w.dot(d)).normalize();
+    if(w.dot(axis)<0)n.copy(axis).negate();else n.copy(axis);
+    n.addScaledVector(d,-n.dot(d));w.addScaledVector(n,.22).normalize();
+    n.crossVectors(d,w);
+    for(let k=0;k<4;k++){
+     q.copy(p).addScaledVector(w,k===1||k===2?halfWidth:-halfWidth).addScaledVector(n,k<2?-.0016:.0016);
+     attr.setXYZ(4*i+k,q.x,q.y,q.z);
+    }
+   }
+   g.computeVertexNormals();attr.needsUpdate=true;
+  };
+ }
+ const back=group(parents.tilt),lap=group(parents.seat);
+ groups.push(back,lap);
+ const hub=group(lap);hub.position.set(0,-.032,.229);hub.rotation.x=-Math.PI/2;
+ const lapMark=socket(hub,.062);
+ const ease=(t,a,b)=>THREE.MathUtils.smoothstep(t,a,b);
+ for(const s of [-1,1]){
+  const clip=group(back),tongue=group(lap);tongue.rotation.x=-Math.PI/2;
+  const mark=s===1?socket(clip,.04):null;
+  if(s<0){
+   block(clip,0,0,0,.038,.045,.015);
+   for(const y of [-.011,0,.011])block(clip,.029,y,0,.022,.005,.006,silver);
+  }
+  block(tongue,0,0,0,.021,.036,.012);
+  block(tongue,-s*.018,0,0,.022,.019,.005,silver);
+  block(tongue,-s*.022,0,.0027,.006,.008,.001);
+  for(const y of [-.016,.016])block(clip,s*.024,y,0,.014,.004,.009);
+  block(clip,s*.03,0,0,.004,.033,.009);
+  const top=ribbon(back,cloth,.0125,V(0,1,-.535).normalize());
+  const low=ribbon(back,cloth,.0125,V(0,1,-.535).normalize());
+  const waist=ribbon(lap,nylon,.018,V(0,0,1));
+  updates.push(t=>{
+   const wrap=ease(t,0,.38),close=ease(t,.32,.82),lock=ease(t,.84,1);
+   const x=.315-.019*wrap-.252*close-.023*lock;
+   const y=.145+.022*wrap-.012*close,z=-.242+.299*wrap-.022*close;
+   clip.position.set(s*x,y,z);clip.rotation.x=-.35;
+   if(mark)mark.visible=t>.985;
+   const point=(a,b,c)=>V(s*a,b,c);
+   const end=point(x+.029,y,z);
+   top([point(.215,.316,-.309),point(.258,.314,-.309),point(.297,.288,-.304+.115*wrap),
+    point(.324-.07*close,.249,-.282+.206*wrap),point(x+.043+.084*close,y+.047,z-.036),end]);
+   low([point(.21,-.022,-.137),point(.258,-.022,-.151),point(.289,.008,-.18+.126*wrap),
+    point(.315-.067*close,.05,-.206+.218*wrap),point(x+.043+.084*close,y-.047,z+.012),end]);
+   const reach=ease(t,.09,.8),snap=ease(t,.82,.98);
+   const u=.194-.132*reach-.021*snap,lift=.049*Math.sin(Math.PI*reach);
+   tongue.position.set(s*u,-.032+lift,.229-.071*(1-reach));
+   waist([point(.25,-.125,.065),point(.252,-.069,.065),point(.226,-.028,.105),
+    point(.202-.06*reach,-.022+lift*.7,.14+.059*reach),
+    point(u+.008,-.032+lift,.229-.071*(1-reach))]);
+  });
+ }
+ return (show,t)=>{
+  for(const m of originalBelts)m.visible=!show;
+  for(const g of groups)g.visible=show;
+  if(show){for(const update of updates)update(t);lapMark.visible=t>.98}
+ };
+}
+
 function buildBackStraps(parent){
  const v=(...a)=>new THREE.Vector3(...a);
  const textile=new THREE.MeshStandardMaterial({color:'#202329',roughness:.92,side:THREE.DoubleSide});
  const plastic=new THREE.MeshStandardMaterial({color:'#121519',roughness:.46});
  function attach(name,geometry,mat,key){
-  const m=new THREE.Mesh(geometry,mat);m.name=name;addMaterial(m,key);parent.add(m);return m;
+  const m=new THREE.Mesh(geometry,mat);m.name=name;addMaterial(m,key);parent.add(m);originalBelts.push(m);return m;
  }
  for(const s of [-1,1]){
   // Both ends terminate inside the upholstery. The guides sit on the same
@@ -804,6 +910,7 @@ async function loadModel(parents){
    parents.tilt.add(edgeCover);
 
   }
+  if(/^(Sangle assise|Boucle centrale de maintien|Languette de boucle)/.test(name))originalBelts.push(node);
   const [key,assembly]=route(name);
   if(key==='backRear')node.scale.x*=.94;
   node.traverse(m=>{if(m.isMesh)addMaterial(m,key)});
@@ -811,6 +918,7 @@ async function loadModel(parents){
   if(key==='pillow'){pillow=node;pillowOrigin=node.position.clone()}
   if(name.startsWith('Sangle arrière')||name.startsWith('Boucle de coussin'))headStraps.push({node,position:node.position.clone(),scale:node.scale.clone()});
  }
+ belts=buildBeltDemo(parents);belts(false,0);
  // The attachment position is expressed in the original world coordinates of the model.
  if(!pillow||headStraps.length<2)throw Error('Éléments de réglage manquants');
 }
@@ -881,14 +989,54 @@ function applyPose(tilt,seat){
  $('tilt').value=String(Math.round(tilt));$('seat').value=String(Math.round(seat));
  $('tiltValue').textContent=Math.round(tilt)+'°';$('seatValue').textContent=Math.abs(seat)<1?'Centre':(seat<0?'Gauche ':'Droite ')+Math.round(Math.abs(seat))+' %';
 }
-function endDemo(){mode=null;for(const id of ['demoTilt','demoSeat']){$(id).classList.remove('active');$(id).setAttribute('aria-pressed','false')}}
+function drawBelts(){
+ belts(true,fastening);
+ $('beltTravel').value=Math.round(fastening*1000);
+ $('beltState').textContent=fastening===0?'Ouvertes':fastening===1?'Attachées':fastening>.82?'Encliquetage':Math.round(fastening*100)+' %';
+ for(const [id,dir] of [['fasten',1],['unfasten',-1],['pauseBelt',0]]){
+  $(id).classList.toggle('active',beltDirection===dir&&(dir!==0||fastening>0&&fastening<1));
+ }
+}
+function toggleBelts(){
+ if(previousView){exitBelts();return}
+ endDemo();
+ previousView={position:camera.position.clone(),target:controls.target.clone(),tilt:+$('tilt').value,seat:+$('seat').value,spin};
+ spin=controls.autoRotate=false;$('spin').classList.remove('active');applyPose(0,0);
+ controls.target.set(0,.098,.065);
+ camera.position.set(.13,.495,1).normalize().multiplyScalar(Math.max(1.38,1.42/camera.aspect)).add(controls.target);
+ controls.update();
+ $('beltPanel').hidden=false;stage.querySelector('.heading').hidden=true;status.hidden=true;
+ $('beltMode').textContent='Quitter la démo';$('beltMode').setAttribute('aria-expanded','true');
+ fastening=0;beltDirection=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1;drawBelts();
+ if(innerWidth<=810)stage.scrollIntoView({block:'start',behavior:'smooth'});
+}
+function exitBelts(){
+ if(!previousView)return;
+ beltDirection=0;belts(false,0);
+ $('beltPanel').hidden=true;stage.querySelector('.heading').hidden=false;status.hidden=false;
+ $('beltMode').textContent='Attaches des sangles';$('beltMode').setAttribute('aria-expanded','false');
+ camera.position.copy(previousView.position);controls.target.copy(previousView.target);
+ spin=controls.autoRotate=previousView.spin;$('spin').classList.toggle('active',spin);controls.update();
+ applyPose(previousView.tilt,previousView.seat);previousView=null;
+}
+function endDemo(){exitBelts();mode=null;for(const id of ['demoTilt','demoSeat']){$(id).classList.remove('active');$(id).setAttribute('aria-pressed','false')}}
 function startDemo(which){if(mode===which){endDemo();return}endDemo();mode=which;elapsed=0;$(which==='tilt'?'demoTilt':'demoSeat').classList.add('active');$(which==='tilt'?'demoTilt':'demoSeat').setAttribute('aria-pressed','true');controls.autoRotate=false;spin=false;$('spin').classList.remove('active');setView('side');applyPose(0,0)}
 function frame(now){
  const dt=Math.min((now-last)/1000,.05);last=now;
+ if(ready&&beltDirection){
+  fastening=clamp(fastening+dt*beltDirection/5,0,1);
+  if(fastening===0||fastening===1)beltDirection=0;
+  drawBelts();
+ }
  if(ready&&mode){elapsed+=dt;if(mode==='tilt'){const t=.5-.5*Math.cos(2*Math.PI*elapsed/14);applyPose(140*t,0)}else{const s=Math.sin(2*Math.PI*elapsed/10);applyPose(56,100*s)}}
  controls.update();renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 function bind(){
+ $('beltMode').onclick=toggleBelts;
+ $('beltTravel').oninput=()=>{beltDirection=0;fastening=+$('beltTravel').value/1000;drawBelts()};
+ $('fasten').onclick=()=>{if(fastening===1)return;beltDirection=1;drawBelts()};
+ $('unfasten').onclick=()=>{if(fastening===0)return;beltDirection=-1;drawBelts()};
+ $('pauseBelt').onclick=()=>{beltDirection=0;drawBelts()};
  for(const v of ['front','side','rear'])$(v).onclick=()=>setView(v);
  $('spin').onclick=()=>{spin=!spin;controls.autoRotate=spin;controls.autoRotateSpeed=.8;$('spin').classList.toggle('active',spin)};
  $('zoomIn').onclick=()=>{camera.position.sub(controls.target).multiplyScalar(.85).add(controls.target);controls.update()};
@@ -897,7 +1045,7 @@ function bind(){
  $('pillowHeight').oninput=setPillow;$('pillowSide').oninput=setPillow;
  $('restorePillow').onclick=()=>{$('pillowHeight').value=100;$('pillowSide').value=0;setPillow()};
  $('demoTilt').onclick=()=>startDemo('tilt');$('demoSeat').onclick=()=>startDemo('seat');
- for(const id of ['tilt','seat'])$(id).oninput=()=>{endDemo();applyPose(Number($('tilt').value),Number($('seat').value))};
+ for(const id of ['tilt','seat'])$(id).oninput=()=>{const value=+$(id).value;endDemo();$(id).value=value;applyPose(+$('tilt').value,+$('seat').value)};
  $('stop').onclick=()=>{endDemo();applyPose(0,0)};
 }
 buildColors();bind();

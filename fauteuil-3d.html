@@ -19,7 +19,7 @@
 <aside class="sidebar">
 <section class="panel"><h2>Personnaliser les couleurs</h2><p class="muted">Choisissez une pièce, puis une teinte.</p><div id="colors"></div><button disabled id="restoreColors" class="action reset">Couleurs d’origine</button></section>
 <section class="panel"><h2>Coussin amovible</h2><p class="muted">Ajustez la hauteur sur le dossier et la position sur sa sangle.</p><div class="range"><label for="pillowHeight">Hauteur <output id="heightValue">Position haute</output></label><input disabled id="pillowHeight" type="range" min="0" max="100" value="100"></div><div class="range"><label for="pillowSide">Déplacement latéral <output id="sideValue">Centre</output></label><input disabled id="pillowSide" type="range" min="-100" max="100" value="0"></div><button disabled class="action" id="restorePillow">Position d’origine</button></section>
-<section class="panel"><h2>Le fauteuil en mouvement</h2><p class="muted">Démonstrations 3D du fonctionnement de l’inclinaison globale et de la mobilité latérale de l’assise.</p><div class="movement"><button disabled id="demoTilt">Inclinaison</button><button disabled id="demoSeat">Mobilité</button></div><div class="range"><label for="tilt">Inclinaison <output id="tiltValue">0°</output></label><input disabled id="tilt" type="range" min="0" max="120" value="0"></div><div class="range"><label for="seat">Pivot de l’assise <output id="seatValue">Centre</output></label><input disabled id="seat" type="range" min="-100" max="100" value="0"></div><button disabled class="action reset" id="stop">Arrêter / position initiale</button></section>
+<section class="panel"><h2>Le fauteuil en mouvement</h2><p class="muted">Démonstrations 3D du fonctionnement de l’inclinaison globale et de la mobilité latérale de l’assise.</p><div class="movement"><button disabled id="demoTilt">Inclinaison</button><button disabled id="demoSeat">Mobilité</button></div><div class="range"><label for="tilt">Inclinaison <output id="tiltValue">0°</output></label><input disabled id="tilt" type="range" min="0" max="140" value="0"></div><div class="range"><label for="seat">Pivot de l’assise <output id="seatValue">Centre</output></label><input disabled id="seat" type="range" min="-100" max="100" value="0"></div><button disabled class="action reset" id="stop">Arrêter / position initiale</button></section>
 <p class="footer">Maquette de présentation. Les courses et les mouvements sont représentés à titre visuel, selon les références disponibles.</p>
 </aside>
 </main>
@@ -256,6 +256,7 @@ function partition(mesh,parents){
   const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
   const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,z=(p.getY(a)+p.getY(b)+p.getY(c))/3,y=-(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
   const [key,assembly]=classify(x,z,y,mesh.material.name||'');
+  if(key==='straps'||(Math.abs(x)>.19 && z>-.082 && y>.117+.53*z))continue;
   if(key==='housing'||(y>.045 && z<-.145 && key!=='straps'))continue;
   // Replace the scan's upholstery, including the rear lip previously assigned to the frame.
   const insideCushion=Math.abs(x)<.231 && y<.069 && z>seatUnderside(y)-.016 && z<.032;
@@ -362,7 +363,7 @@ function buildBallast({fixed,tilt}){
  }
  pin(head,X,.006,.04,chrome,'hardware',tilt);
  pin(head,X,.01,.021,black,'backFrame',tilt);
- const barrelLength=.253,rodLength=.248;
+ const barrelLength=.273,rodLength=.27;
  const barrel=part('Corps du vérin',new THREE.CylinderGeometry(.015,.015,barrelLength,28),V(),black,'backFrame');
  const rod=part('Tige télescopique',new THREE.CylinderGeometry(.008,.008,rodLength,28),V(),chrome,'backFrame');
  const collar=pin(foot,Y,.017,.007,chrome,'backFrame');
@@ -481,6 +482,71 @@ function buildSeatMechanism(parents){
  }
  box(.075,.021,.075,0,-.153,z,'Fixation mobile de l’assise',steel,moving);
 }
+function buildBackStraps(parent){
+ const cloth=new THREE.MeshStandardMaterial({color:'#373e45',roughness:.91,side:THREE.DoubleSide});
+ const alloy=new THREE.MeshStandardMaterial({color:'#a9afb2',metalness:.58,roughness:.33});
+ const buckle=new THREE.MeshStandardMaterial({color:'#24292e',roughness:.58});
+ const v=(...args)=>new THREE.Vector3(...args);
+ function add(name,geo,p,material,key='hardware'){
+  const mesh=new THREE.Mesh(geo,material);mesh.name=name;mesh.position.copy(p);
+  addMaterial(mesh,key);parent.add(mesh);return mesh;
+ }
+ for(const s of [-1,1]){
+  const points=[];
+  for(const [x,y] of [[.217,.285],[.22,-.024]]){
+   const z=-.174-.535*y;
+   const mount=new THREE.Group();
+   mount.position.set(s*x,y,z);mount.rotation.x=-Math.atan(.535);parent.add(mount);
+   function fit(geo,u,w,h,mat){
+    const m=add('Ancrage de sangle',geo,v(s*u,w,h),mat);mount.add(m);return m;
+   }
+   const shape=new THREE.Shape();
+   shape.moveTo(-.025,-.006);shape.lineTo(-.011,-.021);shape.lineTo(.022,-.021);
+   shape.lineTo(.022,.021);shape.lineTo(-.011,.021);shape.lineTo(-.025,.006);shape.closePath();
+   const plate=new THREE.ExtrudeGeometry(shape,{depth:.004,bevelSegments:3,bevelSize:.0015,bevelThickness:.001});
+   fit(plate,0,0,-.004,alloy).scale.x=s;
+   for(const [dx,dy] of [[-.015,0],[.005,-.013],[.005,.013]]){
+    fit(new THREE.CylinderGeometry(.004,.004,.003,16),dx,dy,-.006,alloy).rotation.x=Math.PI/2;
+    fit(new THREE.CylinderGeometry(.0017,.0017,.001,6),dx,dy,-.008,buckle).rotation.x=Math.PI/2;
+   }
+   fit(new THREE.BoxGeometry(.008,.037,.011),.019,0,-.006,buckle);
+   points.push(v(s*(x+.019),y-.003,z-.006));
+  }
+  const curve=new THREE.CatmullRomCurve3([points[0],v(s*.268,.277,-.331),v(s*.286,.244,-.32),
+   v(s*.294,.171,-.292),v(s*.296,.104,-.252),v(s*.293,.039,-.214),
+   v(s*.279,-.009,-.181),v(s*.26,-.024,-.168),points[1]]);
+  // Parallel transport keeps the tape flat through both rounded returns.
+  const path=curve.computeFrenetFrames(96,false);
+  const width=v(0,1,-.535).normalize();
+  const roll=Math.atan2(width.dot(path.binormals[0]),width.dot(path.normals[0]));
+  const vertices=[],indices=[];
+  for(let i=0;i<=96;i++){
+   const p=curve.getPointAt(i/96),d=path.tangents[i];
+   const w=path.normals[i].clone().applyAxisAngle(d,roll);
+   const n=v().crossVectors(d,w);
+   for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+    vertices.push(...p.clone().addScaledVector(w,a*.014).addScaledVector(n,b*.0016).toArray());
+   }
+   if(i<96)for(let k=0;k<4;k++){
+    const a=4*i+k,b=4*i+(k+1)%4;indices.push(a,b,a+4,b,b+4,a+4);
+   }
+   if(i===32||i===73){
+    const ring=new THREE.Shape(),hole=new THREE.Path();
+    ring.moveTo(-.019,-.011);ring.lineTo(.019,-.011);ring.lineTo(.019,.011);ring.lineTo(-.019,.011);ring.closePath();
+    hole.moveTo(-.015,-.007);hole.lineTo(-.015,.007);hole.lineTo(.015,.007);hole.lineTo(.015,-.007);hole.closePath();ring.holes.push(hole);
+    const geo=new THREE.ExtrudeGeometry(ring,{depth:.005,bevelSize:.0008,bevelThickness:.001,bevelSegments:3});
+    geo.translate(0,0,-.0025);
+    const rot=new THREE.Matrix4().makeBasis(w,d,n.clone().negate());
+    add('Passant du dossier',geo,p,buckle).setRotationFromMatrix(rot);
+    add('Barrette de réglage',new THREE.BoxGeometry(.032,.004,.005),p.clone().addScaledVector(n,.003),buckle).setRotationFromMatrix(rot);
+   }
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  add('Sangle latérale du dossier',geo,v(),cloth,'straps');
+ }
+}
+
 function buildBackRails(parent){
  const material=new THREE.MeshStandardMaterial({color:'#171b1f',metalness:.65,roughness:.4});
  const fastener=new THREE.MeshStandardMaterial({color:'#b9bdc0',metalness:.85,roughness:.29});
@@ -590,6 +656,7 @@ async function loadModel(parents){
  buildSeatMechanism(parents);
  buildBallast(parents);
  buildBackRails(parents.tilt);
+ buildBackStraps(parents.tilt);
  const children=[...gltf.scene.children];
  for(const node of children){
   if(node.name.startsWith('tripo_node')||node.name.startsWith('tripo node')){
@@ -729,7 +796,7 @@ function endDemo(){mode=null;for(const id of ['demoTilt','demoSeat']){$(id).clas
 function startDemo(which){if(mode===which){endDemo();return}endDemo();mode=which;elapsed=0;$(which==='tilt'?'demoTilt':'demoSeat').classList.add('active');$(which==='tilt'?'demoTilt':'demoSeat').setAttribute('aria-pressed','true');controls.autoRotate=false;spin=false;$('spin').classList.remove('active');setView('side');applyPose(0,0)}
 function frame(now){
  const dt=Math.min((now-last)/1000,.05);last=now;
- if(ready&&mode){elapsed+=dt;if(mode==='tilt'){const t=.5-.5*Math.cos(2*Math.PI*elapsed/12);applyPose(120*t,0)}else{const s=Math.sin(2*Math.PI*elapsed/10);applyPose(56,100*s)}}
+ if(ready&&mode){elapsed+=dt;if(mode==='tilt'){const t=.5-.5*Math.cos(2*Math.PI*elapsed/14);applyPose(140*t,0)}else{const s=Math.sin(2*Math.PI*elapsed/10);applyPose(56,100*s)}}
  controls.update();renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 function bind(){

@@ -351,21 +351,30 @@ function buildBallast({fixed,tilt}){
  part('Palier',new THREE.BoxGeometry(.151,.073,.047),V(0,-.012,-.225),black,'backFrame');
  pin(tiltPivot,X,.031,.262,black,'backFrame');
  for(const s of [-1,1])pin(tiltPivot.clone().addScaledVector(X,s*.132),X,.009,.005);
- const foot=V(0,-.411,-.163),head=V(0,-.322,.008);
- pin(foot,X,.014,.07,black,'backFrame');
- part('Chape du vérin',new THREE.BoxGeometry(.031,.024,.026),V(0,-.315,.008),black,'backFrame',tilt);
- pin(head,X,.01,.042,chrome,'hardware',tilt);
- const stages=[.016,.0125,.0095,.007].map((r,i)=>part(i?'Tige télescopique':'Corps du vérin',new THREE.CylinderGeometry(r,r,.18,28),V(),i?chrome:black,'backFrame'));
+ // The moving clevis spans the lower ends of the two backrest rails.
+ const foot=V(0,-.411,-.197),head=V(0,-.092,-.145);
+ pin(foot,X,.014,.072,black,'backFrame');
+ part('Traverse basse du dossier',new THREE.BoxGeometry(.232,.02,.021),V(0,-.068,-.156),black,'backFrame',tilt);
+ for(const side of [-1,1]){
+  const ear=part('Chape du dossier',new THREE.BoxGeometry(.005,.036,.021),V(side*.014,-.081,-.15),black,'backFrame',tilt);
+  ear.rotation.x=-.43;
+  pin(V(side*.014,head.y,head.z),X,.0105,.005,black,'backFrame',tilt);
+ }
+ pin(head,X,.006,.04,chrome,'hardware',tilt);
+ pin(head,X,.01,.021,black,'backFrame',tilt);
+ const barrelLength=.253,rodLength=.248;
+ const barrel=part('Corps du vérin',new THREE.CylinderGeometry(.015,.015,barrelLength,28),V(),black,'backFrame');
+ const rod=part('Tige télescopique',new THREE.CylinderGeometry(.008,.008,rodLength,28),V(),chrome,'backFrame');
  const collar=pin(foot,Y,.017,.007,chrome,'backFrame');
  const end=V(),dir=V();
  drivePose=angle=>{
   end.copy(head).sub(tiltPivot).applyAxisAngle(X,angle).add(tiltPivot);
-  dir.subVectors(end,foot);const travel=dir.length()-.18;dir.normalize();
-  stages.forEach((m,i)=>{
-   m.position.copy(foot).addScaledVector(dir,.09+i*travel/(stages.length-1));
-   m.quaternion.setFromUnitVectors(Y,dir);
-  });
-  collar.position.copy(foot).addScaledVector(dir,.177);collar.quaternion.copy(stages[0].quaternion);
+  dir.subVectors(end,foot).normalize();
+  barrel.position.copy(foot).addScaledVector(dir,barrelLength/2);
+  rod.position.copy(end).addScaledVector(dir,-rodLength/2);
+  collar.position.copy(foot).addScaledVector(dir,barrelLength-.0035);
+  barrel.quaternion.setFromUnitVectors(Y,dir);
+  rod.quaternion.copy(barrel.quaternion);collar.quaternion.copy(barrel.quaternion);
  };
  drivePose(0);
 }

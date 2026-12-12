@@ -43,7 +43,7 @@ const zones=[
 ];
 const zoneMaterials=new Map(zones.map(([key])=>[key,[]]));
 let ready=false,controls,renderer,scene,camera,tiltGroup,seatGroup,rollerCarriage,pillow,headStraps=[],pillowOrigin,mode=null,elapsed=0,last=0,spin=false;
-const tiltPivot=new THREE.Vector3(0,-.155,-.155),seatPivot=new THREE.Vector3(0,-.115,.028);
+const tiltPivot=new THREE.Vector3(0,.025,-.218),seatPivot=new THREE.Vector3(0,-.115,.028);
 const worldToTilt=new THREE.Vector3().copy(tiltPivot).negate();
 const worldToSeat=new THREE.Vector3().copy(seatPivot).negate();
 const clamp=THREE.MathUtils.clamp;
@@ -294,7 +294,7 @@ function buildBallast({fixed,tilt}){
   m.quaternion.setFromUnitVectors(Y,n);return m;
  }
  // Ruled sheet metal with rolled corners and a recessed channel for the ram.
- const section=t=>({y:-.466+.276*t,w:.225-.092*t,f:-.078-.076*t,b:-.438+.207*t});
+ const section=t=>({y:-.466+.420*t,w:.225-.092*t,f:-.078-.125*t,b:-.438+.161*t});
  function outline(t){
   const {w,f,b}=section(t),r=.019-.008*t;
   const pts=[[.033,f]];
@@ -304,7 +304,7 @@ function buildBallast({fixed,tilt}){
    }
   }
   pts.push([-.033,f]);
-  if(t>.19)pts.push([-.033,-.187],[.033,-.187]);
+  if(t>.06)pts.push([-.033,-.233],[.033,-.233]);
   return pts;
  }
  const faces=[];
@@ -316,17 +316,17 @@ function buildBallast({fixed,tilt}){
   }
  }
  const ring=t=>outline(t).map(([x,z])=>[x,section(t).y,z]);
- const lo=ring(0),hi=ring(1),mid=ring(.19),n=lo.length;
+ const lo=ring(0),hi=ring(1),mid=ring(.06),n=lo.length;
  for(let i=0;i<n-1;i++)panel(lo[i],hi[i],hi[i+1],lo[i+1]);
  panel(lo[n-1],mid[n-1],mid[0],lo[0]);
- const left=[-.033,mid[0][1],-.187],right=[.033,mid[0][1],-.187];
+ const left=[-.033,mid[0][1],-.233],right=[.033,mid[0][1],-.233];
  panel(mid[n-1],hi[n-1],hi[n],left);panel(left,hi[n],hi[n+1],right);
  panel(right,hi[n+1],hi[0],mid[0]);panel(mid[0],right,left,mid[n-1]);
  cap(0,outline(0));cap(1,outline(1));
  const shell=new THREE.BufferGeometry();
  shell.setAttribute('position',new THREE.Float32BufferAttribute(faces,3));shell.computeVertexNormals();
  part('Capot du lest • tôle cintrée',shell,V());
- const rear=V(0,.207,-.276).normalize(),front=V(0,.076,.276).normalize();
+ const rear=V(0,.161,-.420).normalize(),front=V(0,.125,.420).normalize();
  for(const s of [-1,1]){
   for(const t of [.22,.56,.89]){
    const {y,b}=section(t);pin(V(s*.065,y,b),rear,.0056);
@@ -336,7 +336,7 @@ function buildBallast({fixed,tilt}){
   }
  }
  // Flush side service door.
- const side=V(1,.092/.276,0).normalize(),door=V(section(.24).w,section(.24).y,-.212);
+ const side=V(1,.092/.420,0).normalize(),door=V(section(.16).w,section(.16).y,-.212);
  for(const [offset,dim,mat] of [[.0006,.116,dark],[.0014,.112,paint]]){
   const m=part('Trappe du lest',new THREE.BoxGeometry(.0015,dim,dim*.92),door.clone().addScaledVector(side,offset),mat,mat===paint?'housing':null);
   m.quaternion.setFromUnitVectors(X,side);
@@ -347,25 +347,25 @@ function buildBallast({fixed,tilt}){
  // Rear return of the tubular sled joins the scan at Z = -45 mm.
  const tube=new THREE.CatmullRomCurve3([[.253,-.437,-.036],[.253,-.439,-.12],[.251,-.462,-.38],[.247,-.469,-.43],[.227,-.47,-.459],[.191,-.47,-.468],[0,-.47,-.468],[-.191,-.47,-.468],[-.227,-.47,-.459],[-.247,-.469,-.43],[-.251,-.462,-.38],[-.253,-.439,-.12],[-.253,-.437,-.036]].map(a=>V(...a)));
  part('Retour du châssis',new THREE.TubeGeometry(tube,144,.0175,20,false),V(),black,'base');
- part('Platine du pivot',new THREE.BoxGeometry(.25,.012,.09),V(0,-.187,-.196),black,'backFrame');
- part('Palier',new THREE.BoxGeometry(.157,.036,.055),V(0,-.169,-.167),black,'backFrame');
+ part('Platine du pivot',new THREE.BoxGeometry(.25,.012,.09),V(0,-.045,-.238),black,'backFrame');
+ part('Palier',new THREE.BoxGeometry(.151,.073,.047),V(0,-.012,-.225),black,'backFrame');
  pin(tiltPivot,X,.031,.262,black,'backFrame');
- for(const s of [-1,1])pin(V(s*.132,-.155,-.155),X,.009,.005);
- const foot=V(0,-.392,-.131),head=V(0,-.322,.008);
+ for(const s of [-1,1])pin(tiltPivot.clone().addScaledVector(X,s*.132),X,.009,.005);
+ const foot=V(0,-.411,-.163),head=V(0,-.322,.008);
  pin(foot,X,.014,.07,black,'backFrame');
  part('Chape du vérin',new THREE.BoxGeometry(.031,.024,.026),V(0,-.315,.008),black,'backFrame',tilt);
  pin(head,X,.01,.042,chrome,'hardware',tilt);
- const stages=[.016,.011,.0075].map((r,i)=>part(i?'Tige télescopique':'Corps du vérin',new THREE.CylinderGeometry(r,r,.143,28),V(),i?chrome:black,'backFrame'));
+ const stages=[.016,.0125,.0095,.007].map((r,i)=>part(i?'Tige télescopique':'Corps du vérin',new THREE.CylinderGeometry(r,r,.18,28),V(),i?chrome:black,'backFrame'));
  const collar=pin(foot,Y,.017,.007,chrome,'backFrame');
  const end=V(),dir=V();
  drivePose=angle=>{
   end.copy(head).sub(tiltPivot).applyAxisAngle(X,angle).add(tiltPivot);
-  dir.subVectors(end,foot);const travel=dir.length()-.143;dir.normalize();
+  dir.subVectors(end,foot);const travel=dir.length()-.18;dir.normalize();
   stages.forEach((m,i)=>{
-   m.position.copy(foot).addScaledVector(dir,.0715+i*travel/2);
+   m.position.copy(foot).addScaledVector(dir,.09+i*travel/(stages.length-1));
    m.quaternion.setFromUnitVectors(Y,dir);
   });
-  collar.position.copy(foot).addScaledVector(dir,.14);collar.quaternion.copy(stages[0].quaternion);
+  collar.position.copy(foot).addScaledVector(dir,.177);collar.quaternion.copy(stages[0].quaternion);
  };
  drivePose(0);
 }

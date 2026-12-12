@@ -256,7 +256,9 @@ function partition(mesh,parents){
   const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
   const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,z=(p.getY(a)+p.getY(b)+p.getY(c))/3,y=-(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
   const [key,assembly]=classify(x,z,y,mesh.material.name||'');
-  if(key==='housing'||(y>.045 && z<-.145 && key!=='straps'))continue;
+  // Remove the fused scan of the old side straps, including stray edge fragments.
+  if(key==='straps'||(Math.abs(x)>.19 && z>-.082 && y>.117+.53*z))continue;
+  if(key==='housing'||(y>.045 && z<-.145))continue;
   // Replace the scan's upholstery, including the rear lip previously assigned to the frame.
   const insideCushion=Math.abs(x)<.231 && y<.069 && z>seatUnderside(y)-.016 && z<.032;
   const rearJunction=y>-.028 && y<.069 && z>=-.077;
@@ -515,6 +517,73 @@ function buildSeatMechanism(parents){
  }
  box(.075,.021,.075,0,-.153,z,'Fixation mobile de l’assise',steel,moving);
 }
+function buildBackStraps(parent){
+ const v=(...a)=>new THREE.Vector3(...a);
+ const textile=new THREE.MeshStandardMaterial({color:'#202329',roughness:.92,side:THREE.DoubleSide});
+ const plastic=new THREE.MeshStandardMaterial({color:'#121519',roughness:.46});
+ function attach(name,geometry,mat,key){
+  const m=new THREE.Mesh(geometry,mat);m.name=name;addMaterial(m,key);parent.add(m);return m;
+ }
+ for(const s of [-1,1]){
+  // Both ends terminate inside the upholstery. The guides sit on the same
+  // continuous strip, so changing the pose never separates the webbing.
+  const path=new THREE.CatmullRomCurve3([
+   [.215,.316,-.309],[.252,.316,-.314],[.275,.305,-.319],[.286,.277,-.317],
+   [.292,.225,-.309],[.294,.158,-.293],[.289,.089,-.264],
+   [.284,.03,-.224],[.276,-.007,-.186],[.257,-.022,-.154],[.21,-.022,-.137]
+  ].map(([x,y,z])=>v(s*x,y,z)),false,'centripetal');
+  const normal=v(0,.535,1).normalize();
+  function frame(t){
+   const p=path.getPointAt(t),d=path.getTangentAt(t);
+   const w=v().crossVectors(normal,d).normalize();
+   w.applyAxisAngle(d,s*(.92*Math.sin(Math.PI*t)**2*Math.sin(2*Math.PI*t-.8)));
+   return {p,d,w,n:v().crossVectors(w,d)};
+  }
+  function tape(name,steps,sample,halfWidth){
+   const pos=[],idx=[];
+   for(let i=0;i<=steps;i++){
+    const {p,w,n}=sample(i/steps);
+    for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+     pos.push(...p.clone().addScaledVector(w,a*halfWidth).addScaledVector(n,b*.00145).toArray());
+    }
+    if(i<steps)for(let k=0;k<4;k++){
+     const a=i*4+k,b=i*4+(k+1)%4;idx.push(a,b,a+4,b,b+4,a+4);
+    }
+   }
+   const e=steps*4;idx.push(0,2,1,0,3,2,e,e+1,e+2,e,e+2,e+3);
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+   geo.setIndex(idx);geo.computeVertexNormals();
+   attach(name,geo,textile,'straps');
+  }
+  tape('Sangle continue du dossier',144,frame,.0125);
+  for(const t of [.235,.803]){
+   const {p,d,w,n}=frame(t);
+   const rot=new THREE.Matrix4().makeBasis(w,d,n);
+   function bar(x,y,z,a,b,c){
+    const m=attach('Passant en résine',new THREE.BoxGeometry(a,b,c),plastic,'hardware');
+    m.position.copy(p).addScaledVector(w,x).addScaledVector(d,y).addScaledVector(n,z);
+    m.setRotationFromMatrix(rot);
+   }
+   const h=t<.5?.009:.013;
+   for(const sign of [-1,1]){
+    bar(sign*.0148,0,0,.004,2*h+.004,.008);
+    bar(0,sign*h,0,.027,.004,.008);
+   }
+   bar(0,0,.002,.027,.004,.005);
+   // Short folded return at the adjuster and loose end through the lower keeper.
+   const length=t<.5?.047:(s>0?.109:.083);
+   const out=t<.5?d.clone():v(s*.22,-1,.16).normalize();
+   const tail=new THREE.CubicBezierCurve3(p.clone(),p.clone().addScaledVector(d,.014).addScaledVector(n,.009),
+    p.clone().addScaledVector(out,length*.62).addScaledVector(n,t<.5?.004:.026),p.clone().addScaledVector(out,length).addScaledVector(n,.01));
+   tape('Retour de sangle',32,u=>{
+    const tangent=tail.getTangent(u);
+    const side=w.clone().addScaledVector(tangent,-w.dot(tangent)).normalize().applyAxisAngle(tangent,s*.34*u);
+    return {p:tail.getPoint(u),w:side,n:v().crossVectors(side,tangent)};
+   },.0118);
+  }
+ }
+}
+
 function buildBackRails(parent){
  const material=new THREE.MeshStandardMaterial({color:'#171b1f',metalness:.65,roughness:.4});
  const fastener=new THREE.MeshStandardMaterial({color:'#b9bdc0',metalness:.85,roughness:.29});
@@ -674,6 +743,7 @@ async function loadModel(parents){
  buildSeatMechanism(parents);
  buildBallast(parents);
  buildBackRails(parents.tilt);
+ buildBackStraps(parents.tilt);
  const children=[...gltf.scene.children];
  for(const node of children){
   if(node.name.startsWith('tripo_node')||node.name.startsWith('tripo node')){

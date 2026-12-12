@@ -256,6 +256,7 @@ function partition(mesh,parents){
   const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
   const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,z=(p.getY(a)+p.getY(b)+p.getY(c))/3,y=-(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
   const [key,assembly]=classify(x,z,y,mesh.material.name||'');
+  if(key==='housing'||(y>.045 && z<-.145 && key!=='straps'))continue;
   // Replace the scan's upholstery, including the rear lip previously assigned to the frame.
   const insideCushion=Math.abs(x)<.231 && y<.069 && z>seatUnderside(y)-.016 && z<.032;
   const rearJunction=y>-.028 && y<.069 && z>=-.077;
@@ -277,7 +278,98 @@ function partition(mesh,parents){
   const part=new THREE.Mesh(g,mesh.material);part.name='Zone_'+id;addMaterial(part,key);parents[assembly].add(part);
  }
 }
-// Two satin steel rails follow the backrest slope and share the mechanism finish.
+let drivePose;
+function buildBallast({fixed,tilt}){
+ const V=(...a)=>new THREE.Vector3(...a),Y=V(0,1,0),X=V(1,0,0);
+ const paint=new THREE.MeshStandardMaterial({color:'#24292c',metalness:.32,roughness:.46,side:THREE.DoubleSide});
+ const black=new THREE.MeshStandardMaterial({color:'#171b1f',metalness:.48,roughness:.37});
+ const chrome=new THREE.MeshStandardMaterial({color:'#c6cbcd',metalness:.54,roughness:.28});
+ const dark=new THREE.MeshStandardMaterial({color:'#090c0e',roughness:.8});
+ function part(name,geo,p,mat=paint,key='housing',parent=fixed){
+  const m=new THREE.Mesh(geo,mat);m.name=name;m.position.copy(p);
+  if(key)addMaterial(m,key);parent.add(m);return m;
+ }
+ function pin(p,n,r=.005,h=.003,mat=chrome,key='hardware',parent=fixed){
+  const m=part('Fixation',new THREE.CylinderGeometry(r,r,h,24),p,mat,key,parent);
+  m.quaternion.setFromUnitVectors(Y,n);return m;
+ }
+ // Ruled sheet metal with rolled corners and a recessed channel for the ram.
+ const section=t=>({y:-.466+.276*t,w:.225-.092*t,f:-.078-.076*t,b:-.438+.207*t});
+ function outline(t){
+  const {w,f,b}=section(t),r=.019-.008*t;
+  const pts=[[.033,f]];
+  for(const [a,c,k] of [[w-r,f-r,1],[w-r,b+r,0],[r-w,b+r,-1],[r-w,f-r,-2]]){
+   for(let j=0;j<=8;j++){
+    const u=(k-j/8)*Math.PI/2;pts.push([a+r*Math.cos(u),c+r*Math.sin(u)]);
+   }
+  }
+  pts.push([-.033,f]);
+  if(t>.19)pts.push([-.033,-.187],[.033,-.187]);
+  return pts;
+ }
+ const faces=[];
+ function panel(a,b,c,d){for(const p of [a,c,b,a,d,c])faces.push(...p)}
+ function cap(t,pts){
+  const h=section(t).y;
+  for(const tri of THREE.ShapeUtils.triangulateShape(pts.map(p=>new THREE.Vector2(...p)),[])){
+   for(const i of t===1?tri.reverse():tri)faces.push(pts[i][0],h,pts[i][1]);
+  }
+ }
+ const ring=t=>outline(t).map(([x,z])=>[x,section(t).y,z]);
+ const lo=ring(0),hi=ring(1),mid=ring(.19),n=lo.length;
+ for(let i=0;i<n-1;i++)panel(lo[i],hi[i],hi[i+1],lo[i+1]);
+ panel(lo[n-1],mid[n-1],mid[0],lo[0]);
+ const left=[-.033,mid[0][1],-.187],right=[.033,mid[0][1],-.187];
+ panel(mid[n-1],hi[n-1],hi[n],left);panel(left,hi[n],hi[n+1],right);
+ panel(right,hi[n+1],hi[0],mid[0]);panel(mid[0],right,left,mid[n-1]);
+ cap(0,outline(0));cap(1,outline(1));
+ const shell=new THREE.BufferGeometry();
+ shell.setAttribute('position',new THREE.Float32BufferAttribute(faces,3));shell.computeVertexNormals();
+ part('Capot du lest • tôle cintrée',shell,V());
+ const rear=V(0,.207,-.276).normalize(),front=V(0,.076,.276).normalize();
+ for(const s of [-1,1]){
+  for(const t of [.22,.56,.89]){
+   const {y,b}=section(t);pin(V(s*.065,y,b),rear,.0056);
+  }
+  for(const t of [.12,.52,.9]){
+   const {y,w,f}=section(t);pin(V(s*(w-.027),y,f),front);
+  }
+ }
+ // Flush side service door.
+ const side=V(1,.092/.276,0).normalize(),door=V(section(.24).w,section(.24).y,-.212);
+ for(const [offset,dim,mat] of [[.0006,.116,dark],[.0014,.112,paint]]){
+  const m=part('Trappe du lest',new THREE.BoxGeometry(.0015,dim,dim*.92),door.clone().addScaledVector(side,offset),mat,mat===paint?'housing':null);
+  m.quaternion.setFromUnitVectors(X,side);
+ }
+ pin(door.clone().addScaledVector(side,.0025).add(V(0,0,.033)),side,.009,.001,dark,null);
+ // Crossmember ties both rails to the underside of the ballast.
+ part('Traverse du socle',new THREE.BoxGeometry(.505,.022,.066),V(0,-.456,-.185),black,'base');
+ // Rear return of the tubular sled joins the scan at Z = -45 mm.
+ const tube=new THREE.CatmullRomCurve3([[.253,-.437,-.036],[.253,-.439,-.12],[.251,-.462,-.38],[.247,-.469,-.43],[.227,-.47,-.459],[.191,-.47,-.468],[0,-.47,-.468],[-.191,-.47,-.468],[-.227,-.47,-.459],[-.247,-.469,-.43],[-.251,-.462,-.38],[-.253,-.439,-.12],[-.253,-.437,-.036]].map(a=>V(...a)));
+ part('Retour du châssis',new THREE.TubeGeometry(tube,144,.0175,20,false),V(),black,'base');
+ part('Platine du pivot',new THREE.BoxGeometry(.25,.012,.09),V(0,-.187,-.196),black,'backFrame');
+ part('Palier',new THREE.BoxGeometry(.157,.036,.055),V(0,-.169,-.167),black,'backFrame');
+ pin(tiltPivot,X,.031,.262,black,'backFrame');
+ for(const s of [-1,1])pin(V(s*.132,-.155,-.155),X,.009,.005);
+ const foot=V(0,-.392,-.131),head=V(0,-.322,.008);
+ pin(foot,X,.014,.07,black,'backFrame');
+ part('Chape du vérin',new THREE.BoxGeometry(.031,.024,.026),V(0,-.315,.008),black,'backFrame',tilt);
+ pin(head,X,.01,.042,chrome,'hardware',tilt);
+ const stages=[.016,.011,.0075].map((r,i)=>part(i?'Tige télescopique':'Corps du vérin',new THREE.CylinderGeometry(r,r,.143,28),V(),i?chrome:black,'backFrame'));
+ const collar=pin(foot,Y,.017,.007,chrome,'backFrame');
+ const end=V(),dir=V();
+ drivePose=angle=>{
+  end.copy(head).sub(tiltPivot).applyAxisAngle(X,angle).add(tiltPivot);
+  dir.subVectors(end,foot);const travel=dir.length()-.143;dir.normalize();
+  stages.forEach((m,i)=>{
+   m.position.copy(foot).addScaledVector(dir,.0715+i*travel/2);
+   m.quaternion.setFromUnitVectors(Y,dir);
+  });
+  collar.position.copy(foot).addScaledVector(dir,.14);collar.quaternion.copy(stages[0].quaternion);
+ };
+ drivePose(0);
+}
+
 function buildSeatMechanism(parents){
  const moving=parents.seat, fixed=parents.tilt;
  rollerCarriage=new THREE.Group();fixed.add(rollerCarriage);
@@ -487,6 +579,7 @@ async function loadModel(parents){
  const gltf=await new GLTFLoader().parseAsync(buf,'');gltf.scene.updateMatrixWorld(true);
  buildSeatCushion(parents.seat);
  buildSeatMechanism(parents);
+ buildBallast(parents);
  buildBackRails(parents.tilt);
  const children=[...gltf.scene.children];
  for(const node of children){
@@ -611,6 +704,7 @@ function applyPose(tilt,seat){
  // Neutral mesh is already inclined approximately 29°.  The 120° reference
  // endpoint corresponds to a roughly horizontal/slightly descending backrest.
  tiltGroup.rotation.x=-THREE.MathUtils.degToRad(68)*tilt/120;
+ if(drivePose)drivePose(tiltGroup.rotation.x);
  const s=seat/100;
  const travel=Math.abs(s);
  const angle=THREE.MathUtils.degToRad(82)*s*travel*travel;

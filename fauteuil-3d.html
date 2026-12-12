@@ -477,31 +477,66 @@ function buildSeatMechanism(parents){
  for(const x of [-.124,-.082,-.035,.015,.06,.098]){
   for(const dz of [-.036,.036])bolt(x,-.234,z+dz);
  }
- // Flat faces, straight runs and short bends. The two side profiles
- // share the centre lines and width of the backrest rails.
- const profile=new THREE.Shape();
- profile.moveTo(-.175,-.066);
- profile.lineTo(-.129,-.15);
- profile.lineTo(-.113,-.297);
- profile.quadraticCurveTo(-.11,-.326,-.082,-.326);
- profile.lineTo(.042,-.326);
- profile.quadraticCurveTo(.071,-.326,.071,-.297);
- profile.lineTo(.071,-.232);
- profile.lineTo(.035,-.232);
- profile.lineTo(.035,-.281);
- profile.quadraticCurveTo(.035,-.29,.026,-.29);
- profile.lineTo(-.069,-.29);
- profile.quadraticCurveTo(-.077,-.29,-.078,-.281);
- profile.lineTo(-.095,-.14);
- profile.lineTo(-.146,-.049);
- profile.closePath();
- const section=new THREE.ExtrudeGeometry(profile,{depth:.051,bevelSegments:3,bevelSize:.0015,bevelThickness:.0015,curveSegments:10});
- section.translate(0,0,-.0255);section.rotateY(-Math.PI/2);
- box(.302,.009,.057,0,-.234,.053,'Traverse des profilés',steel);
- for(const x of [-.116,.116]){
-  metal(section,fixed,'Prolongement du rail du dossier',v(x,0,0));
-  const screw=metal(new THREE.CylinderGeometry(.006,.006,.003,16),fixed,'Fixation du support',v(x,-.255,.072),inox);
-  screw.rotation.x=Math.PI/2;
+ // A single constant-radius bend connects the two straight runs.
+ // Coordinates in the side elevation are (depth, height).
+ const bendStart=THREE.MathUtils.degToRad(199),bendEnd=THREE.MathUtils.degToRad(302);
+ const radius=.059,half=.018,wall=.0022,width=.041;
+ const arc=(r,a)=>new THREE.Vector2(-.035+r*Math.cos(a),-.256+r*Math.sin(a));
+ const tangent=a=>new THREE.Vector2(-Math.sin(a),Math.cos(a));
+ const run=(r,a,d)=>arc(r,a).addScaledVector(tangent(a),d);
+ const outer=radius+half,inner=radius-half;
+ const span=.229,lip=.077,heel=.099;
+ const start=r=>run(r,bendStart,-span);
+ const finish=r=>run(r,bendEnd,THREE.MathUtils.lerp(heel,lip,(r-inner)/(outer-inner)));
+ // Open mitred mouths, with a thin wall on each side.
+ const cheek=new THREE.Shape();
+ const line=p=>cheek.lineTo(p.x,p.y);
+ cheek.moveTo(...start(outer).toArray());
+ line(arc(outer,bendStart));
+ cheek.absarc(-.035,-.256,outer,bendStart,bendEnd,false);
+ line(finish(outer));line(finish(inner));line(arc(inner,bendEnd));
+ cheek.absarc(-.035,-.256,inner,bendEnd,bendStart,true);
+ line(start(inner));cheek.closePath();
+ const sideWall=new THREE.ExtrudeGeometry(cheek,{depth:wall-.0008,bevelSize:.0004,bevelThickness:.0004,bevelSegments:2,curveSegments:36});
+ sideWall.translate(0,0,-(wall-.0008)/2);sideWall.rotateY(-Math.PI/2);
+ // Form the broad faces as bent skins, leaving the inside of each arm hollow.
+ function skin(r1,r2){
+  const shape=new THREE.Shape();shape.moveTo(...start(r1).toArray());
+  shape.lineTo(...arc(r1,bendStart).toArray());
+  shape.absarc(-.035,-.256,r1,bendStart,bendEnd,false);
+  shape.lineTo(...arc(r2,bendEnd).toArray());
+  shape.absarc(-.035,-.256,r2,bendEnd,bendStart,true);
+  shape.lineTo(...start(r2).toArray());shape.closePath();
+  const g=new THREE.ExtrudeGeometry(shape,{depth:width-2*wall+.0002,bevelEnabled:false,curveSegments:36});
+  g.translate(0,0,-(width-2*wall+.0002)/2);g.rotateY(-Math.PI/2);
+  return g;
+ }
+ const skins=[skin(outer,outer-wall),skin(inner+wall,inner)];
+ function flange(length,drilled){
+  const plate=new THREE.Shape(),h=width/2-wall+.0001;
+  plate.moveTo(-h,0);plate.lineTo(h,0);plate.lineTo(h,length);plate.lineTo(-h,length);plate.closePath();
+  if(drilled){
+   const hole=new THREE.Path();hole.absarc(0,length-.032,.0068,0,Math.PI*2,true);
+   plate.holes.push(hole);
+  }
+  const geo=new THREE.ExtrudeGeometry(plate,{depth:wall,bevelEnabled:false,curveSegments:24});
+  geo.rotateX(2*Math.PI-bendEnd);
+  return geo;
+ }
+ const outerFace=flange(lip,true),innerFace=flange(heel,false);
+ box(.266,.006,.034,0,-.235,.048,'Traverse des profilés',steel);
+ for(const x of [-.111,.111]){
+  for(const s of [-1,1])metal(sideWall,fixed,'Joue du bras cintré',v(x+s*(width-wall)/2,0,0));
+  for(const g of skins)metal(g,fixed,'Prolongement du rail du dossier',v(x,0,0));
+  for(const [g,r] of [[outerFace,outer-wall],[innerFace,inner]]){
+   const p=arc(r,bendEnd);
+   metal(g,fixed,'Face du bras cintré',v(x,p.y,p.x));
+  }
+  // The return of the inner wall bolts to the underside of the original crossmember.
+  box(width-2*wall,.007,.029,x,-.241,.062,'Patte du support');
+  for(const [r,h,y,count] of [[.008,.0018,-.2454,32],[.0058,.005,-.2488,6]]){
+   metal(new THREE.CylinderGeometry(r,r,h,count),fixed,'Fixation du support',v(x,y,.069),inox);
+  }
  }
  box(.184,.012,.098,0,-.307,-.02,'Capot central entre les supports',steel);
  for(const x of [-.16,0,.16]){

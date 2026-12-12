@@ -13,7 +13,7 @@
 <header><strong>E.L.A.B.</strong><small>THERAPY / CONFIGURATEUR 3D</small></header>
 <main>
 <section class="view" aria-label="Visionneuse 3D">
-<div id="stage"><div class="heading"><small>FAUTEUIL THÉRAPEUTIQUE</small><h1>Votre fauteuil.<br>Votre configuration.</h1></div><div id="loading" role="status">Chargement du fauteuil…</div><div class="status" id="status" aria-live="polite"> </div></div>
+<div id="stage"><button id="endSession" disabled hidden class="action primary" style="position:absolute;top:14px;right:14px;z-index:2">Arrêter la séance</button><div class="heading"><small>FAUTEUIL THÉRAPEUTIQUE</small><h1>Votre fauteuil.<br>Votre configuration.</h1></div><div id="loading" role="status">Chargement du fauteuil…</div><div class="status" id="status" aria-live="polite"> </div></div>
 <div id="beltPanel" hidden style="padding:10px 16px;background:#fff">
 <div class="range" style="margin:0"><label for="beltTravel">Sangles du dossier et de l’assise <output id="beltState">Ouvertes</output></label><input disabled id="beltTravel" type="range" min="0" max="1000" value="0"></div>
 <div class="movement" style="margin:2px 0 7px;grid-template-columns:repeat(3,1fr)"><button disabled id="fasten">Attacher</button><button disabled id="pauseBelt">Pause</button><button disabled id="unfasten">Détacher</button></div>
@@ -22,7 +22,7 @@
 <aside class="sidebar">
 <section class="panel"><h2>Personnaliser les couleurs</h2><p class="muted">Choisissez une pièce, puis une teinte.</p><div id="colors"></div><button disabled id="restoreColors" class="action reset">Couleurs d’origine</button></section>
 <section class="panel"><h2>Coussin amovible</h2><p class="muted">Ajustez la hauteur sur le dossier et la position sur sa sangle.</p><div class="range"><label for="pillowHeight">Hauteur <output id="heightValue">Position haute</output></label><input disabled id="pillowHeight" type="range" min="0" max="100" value="100"></div><div class="range"><label for="pillowSide">Déplacement latéral <output id="sideValue">Centre</output></label><input disabled id="pillowSide" type="range" min="-100" max="100" value="0"></div><button disabled class="action" id="restorePillow">Position d’origine</button></section>
-<section class="panel"><h2>Le fauteuil en mouvement</h2><p class="muted">Démonstrations 3D du fonctionnement de l’inclinaison globale et de la mobilité latérale de l’assise.</p><div class="movement"><button disabled id="demoTilt">Inclinaison</button><button disabled id="demoSeat">Mobilité</button></div><div class="range"><label for="tilt">Inclinaison <output id="tiltValue">0°</output></label><input disabled id="tilt" type="range" min="0" max="140" value="0"></div><div class="range"><label for="seat">Pivot de l’assise <output id="seatValue">Centre</output></label><input disabled id="seat" type="range" min="-100" max="100" value="0"></div><button disabled class="action reset" id="stop">Arrêter / position initiale</button></section>
+<section class="panel"><h2>Le fauteuil en mouvement</h2><p class="muted">Le fauteuil s’incline jusqu’à 140°, puis l’assise pivote en continu.</p><button disabled id="demoSession" class="action primary" aria-pressed="false" style="width:100%">Lancer une séance</button><div class="movement"><button disabled id="demoTilt">Inclinaison</button><button disabled id="demoSeat">Mobilité</button></div><div class="range"><label for="tilt">Inclinaison <output id="tiltValue">0°</output></label><input disabled id="tilt" type="range" min="0" max="140" value="0"></div><div class="range"><label for="seat">Pivot de l’assise <output id="seatValue">Centre</output></label><input disabled id="seat" type="range" min="-100" max="100" value="0"></div><button disabled class="action reset" id="stop">Arrêter / position initiale</button></section>
 <p class="footer">Maquette de présentation. Les courses et les mouvements sont représentés à titre visuel, selon les références disponibles.</p>
 </aside>
 </main>
@@ -42,7 +42,7 @@ const zones=[
  ['seatBottom','Dessous de l’assise','#181a1b'],['seams','Coutures et liserés','#f0eee9'],
  ['grip','Mousses des poignées','#293d55'],['handle','Métal des poignées','#22292c'],
  ['straps','Sangles','#737d87'],['pillow','Petit coussin Therapy','#293d55'],
- ['hardware','Boucles et fixations','#353c42'],['remote','Télécommande et câble','#24292d']
+ ['hardware','Boucles et fixations','#353c42'],['remote','Télécommandes et câbles','#24292d']
 ];
 const zoneMaterials=new Map(zones.map(([key])=>[key,[]]));
 let ready=false,controls,renderer,scene,camera,tiltGroup,seatGroup,rollerCarriage,pillow,headStraps=[],pillowOrigin,mode=null,elapsed=0,last=0,spin=false;
@@ -72,8 +72,8 @@ function setup(){
  return {tiltContent,seatContent};
 }
 function setView(view){
- const positions={front:[1.48,.57,2.25],side:[2.7,.37,.02],rear:[-1.48,.65,-2.25]};
- const distance=stage.clientWidth/stage.clientHeight<.83?1.16:1;
+ const positions={session:[2.21,1.08,1.16],front:[1.48,.57,2.25],side:[2.7,.37,.02],rear:[-1.48,.65,-2.25]};
+ const distance=view==='session'?Math.max(1,.91*stage.clientHeight/stage.clientWidth):stage.clientWidth/stage.clientHeight<.83?1.16:1;
  camera.position.set(...positions[view]).multiplyScalar(distance);controls.target.set(0,-.035,0);controls.update();
 }
 function addMaterial(mesh,key){
@@ -477,37 +477,33 @@ function buildSeatMechanism(parents){
  for(const x of [-.124,-.082,-.035,.015,.06,.098]){
   for(const dz of [-.036,.036])bolt(x,-.234,z+dz);
  }
- // Continuous folded U-shaped supports: rounded bends, flat rectangular
- // steel sections and visibly open upper ends, as on the prototype.
- const path=[
-  v(0,-.231,.053),v(0,-.26,.053),v(0,-.303,.053),v(0,-.324,.037),
-  v(0,-.332,.012),v(0,-.331,-.033),v(0,-.318,-.065),v(0,-.287,-.10),v(0,-.235,-.125),v(0,-.18,-.135),v(0,-.14,-.121)
- ];
- for(const x of [-.076,.076]){
-  const curve=new THREE.CatmullRomCurve3(path.map((p,i)=>v(x+Math.sign(x)*.04*Math.max(0,(i-7)/3),p.y,p.z)),false,'centripetal');
-  const sections=48,positions=[],indices=[];
-  for(let i=0;i<=sections;i++){
-   const p=curve.getPointAt(i/sections),t=curve.getTangentAt(i/sections);
-   const n=v(0,-t.z,t.y).normalize();
-   for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-    const q=p.clone().add(v(a*.018,0,0)).addScaledVector(n,b*.012);
-    positions.push(q.x,q.y,q.z);
-   }
-   if(i<sections)for(let k=0;k<4;k++){
-    const a=4*i+k,b=4*i+(k+1)%4;indices.push(a,b,a+4,b,b+4,a+4);
-   }
-  }
-  // Leave the upper end open and close only the return end.
-  const e=4*sections;indices.push(e,e+1,e+2,e,e+2,e+3);
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geo.setIndex(indices);geo.computeVertexNormals();
-  const arm=metal(geo,fixed,'Support métallique en U',v(0,0,0));
-  arm.material.side=THREE.DoubleSide;
-  box(.027,.005,.017,x,-.238,.053,'Fond du profilé',steel);
-  bolt(x,-.239,.053,'Boulon du support');
+ // Flat faces, straight runs and short bends. The two side profiles
+ // share the centre lines and width of the backrest rails.
+ const profile=new THREE.Shape();
+ profile.moveTo(-.175,-.066);
+ profile.lineTo(-.129,-.15);
+ profile.lineTo(-.113,-.297);
+ profile.quadraticCurveTo(-.11,-.326,-.082,-.326);
+ profile.lineTo(.042,-.326);
+ profile.quadraticCurveTo(.071,-.326,.071,-.297);
+ profile.lineTo(.071,-.232);
+ profile.lineTo(.035,-.232);
+ profile.lineTo(.035,-.281);
+ profile.quadraticCurveTo(.035,-.29,.026,-.29);
+ profile.lineTo(-.069,-.29);
+ profile.quadraticCurveTo(-.077,-.29,-.078,-.281);
+ profile.lineTo(-.095,-.14);
+ profile.lineTo(-.146,-.049);
+ profile.closePath();
+ const section=new THREE.ExtrudeGeometry(profile,{depth:.051,bevelSegments:3,bevelSize:.0015,bevelThickness:.0015,curveSegments:10});
+ section.translate(0,0,-.0255);section.rotateY(-Math.PI/2);
+ box(.302,.009,.057,0,-.234,.053,'Traverse des profilés',steel);
+ for(const x of [-.116,.116]){
+  metal(section,fixed,'Prolongement du rail du dossier',v(x,0,0));
+  const screw=metal(new THREE.CylinderGeometry(.006,.006,.003,16),fixed,'Fixation du support',v(x,-.255,.072),inox);
+  screw.rotation.x=Math.PI/2;
  }
- box(.122,.012,.091,0,-.305,-.02,'Capot central entre les supports',steel);
+ box(.184,.012,.098,0,-.307,-.02,'Capot central entre les supports',steel);
  for(const x of [-.16,0,.16]){
   metal(new THREE.CylinderGeometry(.0048,.0048,.004,16),moving,'Fixation de la traverse',v(x,-.157,crossZ),inox);
  }
@@ -721,48 +717,52 @@ function buildBackRails(parent){
    bolt.rotation.x=Math.PI/2;bolt.position.set(0,y,y> .15?-.013:-.026);
    addMaterial(bolt,'hardware');group.add(bolt);
   }
-  // Short angled lower connection follows the mechanism instead of floating above it.
-  const a=new THREE.Vector3(x,-.14,-.121),b=start.clone();
-  const d=b.clone().sub(a);
-  const bracket=new THREE.Mesh(new THREE.BoxGeometry(.058,d.length()+.018,.036),material);
-  bracket.position.copy(a).add(b).multiplyScalar(.5);
-  bracket.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
-  addMaterial(bracket,'backFrame');parent.add(bracket);
  }
 }
-let updateCable;
-function buildHandsetCable({fixed,seat,tilt},material){
+const remoteCables=[];
+function buildHandsets({tilt,fixed},nodes){
  const v=(...args)=>new THREE.Vector3(...args);
- const axis=v(1,.092/.420,0).normalize(),socket=v(.225-.092*.60,-.466+.420*.60,-.215);
- function sleeve(parent,p,n,r,h){
-  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),material);
-  m.position.copy(p);m.quaternion.setFromUnitVectors(v(0,1,0),n);
-  m.name='Passe-câble';addMaterial(m,'remote');parent.add(m);
+ const find=key=>nodes.find(o=>o.name.replaceAll('_',' ').startsWith(key));
+ const body=find('Wired inclination handset'),cable=find('Handset cable');
+ const keys=nodes.filter(o=>o.name.replaceAll('_',' ').startsWith('Tactile control key'));
+ function put(parent,obj){
+  obj.traverse(m=>{if(m.isMesh)addMaterial(m,'remote')});
+  parent.add(obj);return obj;
  }
- sleeve(fixed,socket,axis,.011,.012);
- sleeve(fixed,socket.clone().addScaledVector(axis,.009),axis,.006,.016);
- sleeve(seat,v(.316,.039,.155),v(0,0,1),.005,.014);
- // Evaluate the flexible span in world space, between two different assemblies.
- const plug=[v(.316,.039,.153),v(.316,.039,.166),v(.323,.006,.192),v(.324,-.09,.186),v(.32,-.2,.13)];
- const points=plug.map(p=>p.clone());
- points.push(v(.29,-.26,.04),v(.25,-.28,-.10),socket.clone().addScaledVector(axis,.046),socket);
+ function sleeve(parent,p,n,r,h){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),cable.material);
+  m.position.copy(p);m.quaternion.setFromUnitVectors(v(0,1,0),n);
+  m.name='Passe-câble';put(parent,m);
+ }
+ for(const s of [-1,1]){
+  const unit=new THREE.Group();
+  unit.name=s>0?'Commande droite':'Commande gauche';
+  unit.position.set(s*.268,.136,-.161);
+  const out=v(s,0,0),down=v(0,-1,.55).normalize();
+  unit.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(out.clone().cross(down),out,down));
+  tilt.add(unit);
+  for(const src of [body,...keys]){
+   const copy=src.clone();copy.position.sub(body.position);put(unit,copy);
+  }
+  sleeve(unit,v(0,0,.046),v(0,0,1),.005,.014);
+  const axis=v(s,.092/.420,0).normalize(),socket=v(s*(.225-.092*.60),-.466+.420*.60,-.215);
+  sleeve(fixed,socket,axis,.011,.012);sleeve(fixed,socket.clone().addScaledVector(axis,.009),axis,.006,.016);
+  const lead=[.04,.057,.085].map(z=>v(0,0,z).applyQuaternion(unit.quaternion).add(unit.position));
+  const points=[...lead.map(p=>p.clone()),v(s*.268,-.095,-.112),v(s*.24,-.22,-.16),socket.clone().addScaledVector(axis,.035),socket];
  const curve=new THREE.CatmullRomCurve3(points,false,'centripetal');
- const count=80,sides=10,radius=.003;
+ const count=48,sides=10,radius=.003;
  const geometry=new THREE.TubeGeometry(curve,count,radius,sides,false);
  const {position,normal}=geometry.attributes;
  for(const attr of [position,normal])attr.setUsage(THREE.DynamicDrawUsage);
- const wire=new THREE.Mesh(geometry,material);
+ const wire=new THREE.Mesh(geometry,cable.material);
  wire.name='Câble souple de télécommande';addMaterial(wire,'remote');fixed.add(wire);
- const center=v(),tangent=v(),u=v(),w=v(),guide=v();
+ const center=v(),tangent=v(),u=v(),w=v();
  const circle=Array.from({length:sides+1},(_,j)=>[-Math.cos(2*Math.PI*j/sides),Math.sin(2*Math.PI*j/sides)]);
- updateCable=()=>{
-  seat.updateWorldMatrix(true,false);
-  plug.forEach((p,i)=>points[i].copy(p).applyMatrix4(seat.matrixWorld));
-  guide.set(.242,-.274,.019).applyMatrix4(tilt.matrixWorld);
-  points[5].lerpVectors(points[4],guide,.55);
-  points[5].y-=.052;
-  points[6].lerpVectors(guide,points[7],.52);
-  points[6].x+=.031;points[6].y-=.075;
+ remoteCables.push(()=>{
+  tilt.updateWorldMatrix(true,false);
+  lead.forEach((p,i)=>points[i].copy(p).applyMatrix4(tilt.matrixWorld));
+  points[3].lerpVectors(points[2],points[5],.34);points[3].x=s*.274;points[3].y-=.035;
+  points[4].lerpVectors(points[2],points[5],.78);points[4].x=s*.242;points[4].y-=.052;
   u.set(1,0,0);
   for(let i=0;i<=count;i++){
    curve.getPoint(i/count,center);curve.getTangent(i/count,tangent);
@@ -777,8 +777,9 @@ function buildHandsetCable({fixed,seat,tilt},material){
   }
   position.needsUpdate=normal.needsUpdate=true;
   geometry.computeBoundingSphere();
- };
- updateCable();
+ });
+ }
+ for(const update of remoteCables)update();
 }
 function route(name){
  
@@ -791,7 +792,6 @@ function route(name){
  if(name.startsWith('Sangle arrière'))return ['straps','tilt'];
  if(name.startsWith('Boucle de coussin'))return ['hardware','tilt'];
  if(name.startsWith('Sangle'))return ['straps','seat'];
- if(/Handset|Tactile|Wired/.test(name))return ['remote','seat'];
  return ['hardware','seat'];
 }
 function finishBackrestPiping(original){
@@ -815,7 +815,16 @@ function finishBackrestPiping(original){
   [1,4,6,4,1].forEach((weight,k)=>smooth.addScaledVector(centers[i+k-2],weight/16));
   return smooth;
  });
- const curve=new THREE.CatmullRomCurve3(points);
+ // The shoulder arc follows the actual front surface of the v9 cushion.
+ // End just above the lower edge of the head pad in its upper position.
+ const side=Math.sign(points[0].x);
+ const turn=[[.174,.272,-.212255],[.174323,.278175,-.216062],[.175287,.284291,-.219778],
+  [.176885,.290288,-.22341],[.1791,.296109,-.226929],[.181911,.301698,-.230301],
+  [.185292,.307001,-.233501],[.189208,.311967,-.236578],[.193624,.316548,-.239432],
+  [.198496,.3207,-.2422],[.203777,.324383,-.244713],[.209416,.327561,-.247251],
+  [.21536,.330204,-.249631],[.221551,.332287,-.25204],[.227929,.333789,-.254602],
+  [.234433,.334697,-.257186],[.241,.335,-.260703],[.242,.335,-.2618],[.243,.335,-.2636],[.2435,.335,-.2655],[.2435,.335,-.269]];
+ const curve=new THREE.CatmullRomCurve3([...points.filter(p=>p.y<.269),...turn.map(([x,y,z])=>new THREE.Vector3(side*x,y,z))]);
  const stitches=Math.round(curve.getLength()/.0075);
  const rings=stitches*8, sides=16;
  const piping=new THREE.TubeGeometry(curve,rings,.00185,sides,false);
@@ -825,7 +834,7 @@ function finishBackrestPiping(original){
  for(let i=0;i<=rings;i++){
   const t=i/rings;
   const center=curve.getPointAt(t);
-  const end=1-THREE.MathUtils.smoothstep(Math.min(t,1-t),0,.035);
+  const end=1-THREE.MathUtils.smoothstep(Math.min(t,1-t),0,t>.5?.009:.035);
   // Tuck the thread into the upholstery and soften each stitch junction.
   center.z-=.0038*end;
   const join=Math.pow(.5+.5*Math.cos(t*stitches*2*Math.PI),4);
@@ -851,12 +860,13 @@ async function loadModel(parents){
  buildBackRails(parents.tilt);
  buildBackStraps(parents.tilt);
  const children=[...gltf.scene.children];
+ buildHandsets(parents,children);
  for(const node of children){
   if(node.name.startsWith('tripo_node')||node.name.startsWith('tripo node')){
    node.traverse(m=>{if(m.isMesh)partition(m,parents)});continue;
   }
   const name=node.name.replaceAll('_',' ');
-  if(name==='Handset cable'){buildHandsetCable(parents,node.material);continue;}
+  if(/^(Handset|Wired inclination|Tactile control)/.test(name))continue;
   // The rebuilt backrest covers the old localized fabric patch.
   if(name.startsWith('Localized fabric repair'))continue;
   if(name.startsWith('Couture du retour arrière'))continue;
@@ -985,7 +995,7 @@ function applyPose(tilt,seat){
  const lateralTravel=.145*s;
  seatGroup.position.x+=lateralTravel;
  if(rollerCarriage)rollerCarriage.position.x=lateralTravel;
- if(updateCable)updateCable();
+ for(const update of remoteCables)update();
  $('tilt').value=String(Math.round(tilt));$('seat').value=String(Math.round(seat));
  $('tiltValue').textContent=Math.round(tilt)+'°';$('seatValue').textContent=Math.abs(seat)<1?'Centre':(seat<0?'Gauche ':'Droite ')+Math.round(Math.abs(seat))+' %';
 }
@@ -1019,8 +1029,39 @@ function exitBelts(){
  spin=controls.autoRotate=previousView.spin;$('spin').classList.toggle('active',spin);controls.update();
  applyPose(previousView.tilt,previousView.seat);previousView=null;
 }
-function endDemo(){exitBelts();mode=null;for(const id of ['demoTilt','demoSeat']){$(id).classList.remove('active');$(id).setAttribute('aria-pressed','false')}}
-function startDemo(which){if(mode===which){endDemo();return}endDemo();mode=which;elapsed=0;$(which==='tilt'?'demoTilt':'demoSeat').classList.add('active');$(which==='tilt'?'demoTilt':'demoSeat').setAttribute('aria-pressed','true');controls.autoRotate=false;spin=false;$('spin').classList.remove('active');setView('side');applyPose(0,0)}
+const demos={session:'demoSession',tilt:'demoTilt',seat:'demoSeat'};
+function endDemo(){
+ exitBelts();mode=null;
+ if(!$('endSession').hidden){
+  $('endSession').hidden=true;stage.querySelector('.heading').hidden=false;
+  status.textContent='Glissez pour pivoter · Molette ou pincement pour zoomer';
+ }
+ for(const id of Object.values(demos)){$(id).classList.remove('active');$(id).setAttribute('aria-pressed','false')}
+ $('demoSession').textContent='Lancer une séance';
+}
+function startDemo(which){
+ if(mode===which){endDemo();return}
+ endDemo();mode=which;elapsed=0;
+ const button=$(demos[which]);button.classList.add('active');button.setAttribute('aria-pressed','true');
+ if(which==='session'){
+  button.textContent='Arrêter la séance';$('endSession').hidden=false;
+  stage.querySelector('.heading').hidden=true;status.textContent='Séance · Inclinaison progressive';
+  if(innerWidth<=810)stage.scrollIntoView({block:'start',behavior:'smooth'});
+ }
+ controls.autoRotate=false;spin=false;$('spin').classList.remove('active');
+ setView(which==='session'?'session':'side');applyPose(0,0);
+}
+function advanceDemo(dt){
+ elapsed+=dt;
+ if(mode==='session'){
+  const rise=8,hold=.45,cycle=12;
+  if(elapsed<rise){applyPose(70*(1-Math.cos(Math.PI*elapsed/rise)),0);return}
+  if(elapsed-dt<rise)status.textContent='Séance · 140° · Pivot de l’assise';
+  const time=Math.max(0,elapsed-rise-hold);
+  applyPose(140,100*Math.sin(2*Math.PI*time/cycle)*THREE.MathUtils.smoothstep(time,0,1.25));
+ }else if(mode==='tilt')applyPose(70*(1-Math.cos(2*Math.PI*elapsed/14)),0);
+ else applyPose(56,100*Math.sin(2*Math.PI*elapsed/10));
+}
 function frame(now){
  const dt=Math.min((now-last)/1000,.05);last=now;
  if(ready&&beltDirection){
@@ -1028,7 +1069,7 @@ function frame(now){
   if(fastening===0||fastening===1)beltDirection=0;
   drawBelts();
  }
- if(ready&&mode){elapsed+=dt;if(mode==='tilt'){const t=.5-.5*Math.cos(2*Math.PI*elapsed/14);applyPose(140*t,0)}else{const s=Math.sin(2*Math.PI*elapsed/10);applyPose(56,100*s)}}
+ if(ready&&mode)advanceDemo(dt);
  controls.update();renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 function bind(){
@@ -1044,6 +1085,8 @@ function bind(){
  $('restoreColors').onclick=()=>{restoreColors();$('piece').onchange()};
  $('pillowHeight').oninput=setPillow;$('pillowSide').oninput=setPillow;
  $('restorePillow').onclick=()=>{$('pillowHeight').value=100;$('pillowSide').value=0;setPillow()};
+ $('endSession').onclick=endDemo;
+ $('demoSession').onclick=()=>startDemo('session');
  $('demoTilt').onclick=()=>startDemo('tilt');$('demoSeat').onclick=()=>startDemo('seat');
  for(const id of ['tilt','seat'])$(id).oninput=()=>{const value=+$(id).value;endDemo();$(id).value=value;applyPose(+$('tilt').value,+$('seat').value)};
  $('stop').onclick=()=>{endDemo();applyPose(0,0)};

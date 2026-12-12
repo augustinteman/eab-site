@@ -434,6 +434,51 @@ function route(name){
  if(/Handset|Tactile|Wired/.test(name))return ['remote','seat'];
  return ['hardware','seat'];
 }
+function finishBackrestPiping(original){
+ // The original GLB contains 101 rings with a duplicated seam vertex per ring.
+ const vertices=original.getAttribute('position');
+ const centers=[];
+ for(let ring=0;ring<101;ring++){
+  const center=new THREE.Vector3();
+  for(let k=1;k<=12;k++){
+   center.add(new THREE.Vector3().fromBufferAttribute(vertices,ring*13+k));
+  }
+  center.divideScalar(12);
+  const rear=-.17-.55*center.y;
+  center.z-=.08*Math.max(0,center.z-rear);
+  centers.push(center);
+ }
+ // Smooth the scanned path symmetrically while preserving its endpoints.
+ const points=centers.map((point,i)=>{
+  if(i<2||i>98)return point;
+  const smooth=new THREE.Vector3();
+  [1,4,6,4,1].forEach((weight,k)=>smooth.addScaledVector(centers[i+k-2],weight/16));
+  return smooth;
+ });
+ const curve=new THREE.CatmullRomCurve3(points);
+ const stitches=Math.round(curve.getLength()/.0075);
+ const rings=stitches*8, sides=16;
+ const piping=new THREE.TubeGeometry(curve,rings,.00185,sides,false);
+ const position=piping.attributes.position;
+ const normal=piping.attributes.normal;
+ const vertex=new THREE.Vector3();
+ for(let i=0;i<=rings;i++){
+  const t=i/rings;
+  const center=curve.getPointAt(t);
+  const end=1-THREE.MathUtils.smoothstep(Math.min(t,1-t),0,.035);
+  // Tuck the thread into the upholstery and soften each stitch junction.
+  center.z-=.0038*end;
+  const join=Math.pow(.5+.5*Math.cos(t*stitches*2*Math.PI),4);
+  const radius=.00185*(1-.12*join)*(1-.66*end);
+  for(let j=0;j<=sides;j++){
+   const index=i*(sides+1)+j;
+   vertex.fromBufferAttribute(normal,index).multiplyScalar(radius).add(center);
+   position.setXYZ(index,vertex.x,vertex.y,vertex.z);
+  }
+ }
+ piping.computeBoundingSphere();
+ return piping;
+}
 async function loadModel(parents){
  const chunks=await Promise.all(Array.from({length:20},async(_,i)=>{
   const r=await fetch('assets/viewer-v9-final/part-'+i+'.txt');if(!r.ok)throw Error('Téléchargement incomplet');return Uint8Array.from(atob((await r.text()).trim()),x=>x.charCodeAt(0))
@@ -453,19 +498,8 @@ async function loadModel(parents){
   if(name.startsWith('Localized fabric repair'))continue;
   if(name.startsWith('Couture du retour arrière'))continue;
   if(name.startsWith('Couture blanche latérale')){
-   // Keep the original white piping seated on the reshaped padded bolsters.
    node.traverse(mesh=>{
-    if(!mesh.isMesh)return;
-    const geometry=mesh.geometry.clone();
-    const vertices=geometry.attributes.position;
-    for(let i=0;i<vertices.count;i++){
-     const depth=vertices.getZ(i);
-     const rear=-.17-.55*vertices.getY(i);
-     vertices.setZ(i,depth-.08*Math.max(0,depth-rear));
-    }
-    geometry.computeVertexNormals();
-    geometry.computeBoundingSphere();
-    mesh.geometry=geometry;
+    if(mesh.isMesh)mesh.geometry=finishBackrestPiping(mesh.geometry);
    });
   }
   if(name.startsWith('Dossier galbé')){

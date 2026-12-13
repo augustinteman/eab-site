@@ -1064,7 +1064,7 @@ function startDemo(which){
  }
  controls.autoRotate=false;spin=false;$('spin').classList.remove('active');
  if(which==='session'){sessionCamera(0);controls.update()}else setView('side');
- applyPose(0,0);
+ applyPose(which==='seat'?140:0,0);
 }
 function advanceDemo(dt){
  elapsed+=dt;
@@ -1086,7 +1086,7 @@ function advanceDemo(dt){
   const time=Math.max(0,elapsed-pivot);
   applyPose(140,100*Math.sin(2*Math.PI*time/cycle)*THREE.MathUtils.smoothstep(time,0,1.25));
  }else if(mode==='tilt')applyPose(70*(1-Math.cos(2*Math.PI*elapsed/14)),0);
- else applyPose(56,100*Math.sin(2*Math.PI*elapsed/10));
+ else applyPose(140,100*Math.sin(2*Math.PI*elapsed/10));
 }
 function frame(now){
  const dt=Math.min((now-last)/1000,.05);last=now;
